@@ -52,7 +52,7 @@ export function evaluatePreOvulatoryPhase(
       lastInfertileCycleDay: Math.max(0, cycleDay - 1),
       appliedRule: "E4_MUCUS_OVERRIDE",
       explanation:
-        "Acil kural (E4): Mukus veya nemlilik hissi başladığı için pre-ovülatuar kısır dönem derhal sonlanmıştır.",
+        "Mukus veya nemlilik hissedildiği için ovülasyon öncesi kısır dönem sona erdi.",
     };
   }
 
@@ -64,7 +64,7 @@ export function evaluatePreOvulatoryPhase(
       lastInfertileCycleDay: 0,
       appliedRule: "NONE",
       explanation:
-        "Önceki döngüde ovülasyon doğrulanmadığı için pre-ovülatuar kısır dönem uygulanamaz (güvenli varsayılan [X1]).",
+        "Önceki döngüde ovülasyon doğrulanmadığı için ovülasyon öncesi kısır dönem uygulanmıyor.",
     };
   }
 
@@ -72,14 +72,14 @@ export function evaluatePreOvulatoryPhase(
   let calculatedLastDay = 0;
   let rule: PreOvulatoryResult["appliedRule"] = "NONE";
   let explanation =
-    "Pre-ovülatuar dönem için yeterli geçmiş veri bulunmamaktadır.";
+    "Ovülasyon öncesi dönem için henüz yeterli geçmiş veri yok.";
 
   // [E2] Minus-8 Rule (Requires at least 12 cycles with confirmed 1HM)
   if (history.pastFirstHighDays && history.pastFirstHighDays.length >= 12) {
     const earliest1HM = Math.min(...history.pastFirstHighDays.slice(-12));
     calculatedLastDay = Math.max(0, earliest1HM - 8);
     rule = "E2_MINUS_8";
-    explanation = `Eksi-8 Kuralı (E2): Son 12 döngüdeki en erken 1. yüksek sıcaklık (${earliest1HM}. gün) - 8 = ${calculatedLastDay}. gün son kısır gün.`;
+    explanation = `Eksi-8 kuralı: Son 12 döngüdeki en erken yüksek ısı (${earliest1HM}. gün) − 8 = ${calculatedLastDay}. gün son kısır gün.`;
   }
   // [E3] Minus-20 Rule (Requires at least 12 cycles)
   else if (history.completedCycles.length >= 12) {
@@ -92,7 +92,7 @@ export function evaluatePreOvulatoryPhase(
       const shortest = Math.min(...validLengths);
       calculatedLastDay = Math.max(0, shortest - 20);
       rule = "E3_MINUS_20";
-      explanation = `Eksi-20 Kuralı (E3): Son 12 döngünün en kısası (${shortest} gün) - 20 = ${calculatedLastDay}. gün son kısır gün.`;
+      explanation = `Eksi-20 kuralı: Son 12 döngünün en kısası (${shortest} gün) − 20 = ${calculatedLastDay}. gün son kısır gün.`;
     }
   }
   // [E1] First 5 Days Rule
@@ -101,7 +101,7 @@ export function evaluatePreOvulatoryPhase(
     calculatedLastDay = 5;
     rule = "E1_FIRST_5_DAYS";
     explanation =
-      "5 Gün Kuralı (E1): Önceki döngüde ovülasyon doğrulandığı için ilk 5 gün kısır kabul edilir.";
+      "İlk 5 gün kuralı: Önceki döngüde ovülasyon doğrulandığı için ilk 5 gün kısır kabul edilir.";
   }
 
   const isInfertile = cycleDay <= calculatedLastDay && calculatedLastDay > 0;

@@ -1,4 +1,4 @@
-import { addDays, compareISODate, daysBetween } from "../core/date";
+import { addDays, compareISODate, daysBetween, isoToDayIndex } from "../core/date";
 import { SensiplanFullEvaluation } from "../core/evaluate";
 import { KnausOginoResult } from "../core/predict/knaus";
 import { BleedingIntensity, ISODate } from "../core/types";
@@ -27,7 +27,6 @@ export interface CyclePhaseDetails {
   readonly key: CyclePhaseKey;
   readonly name: string;
   readonly shortName: string;
-  readonly icon: string;
   readonly color: string;
   readonly bg: string;
   readonly border: string;
@@ -36,7 +35,6 @@ export interface CyclePhaseDetails {
   readonly timingSummary: string;
   readonly hormoneInfo: string;
   readonly fertilityInfo: string;
-  readonly tips: string;
   readonly schedule: CyclePhaseSchedule;
 }
 
@@ -44,8 +42,8 @@ export const PHASE_GUIDE_DATA: Record<
   CyclePhaseKey,
   {
     title: string;
+    shortLabel: string;
     subtitle: string;
-    icon: string;
     color: string;
     timing: string;
     hormones: string;
@@ -56,68 +54,60 @@ export const PHASE_GUIDE_DATA: Record<
   }
 > = {
   menstrual: {
-    title: "Menstrüasyon (Adet) Fazı",
-    subtitle: "Döngünün 1-5. Günleri • Dinlenme ve Yenilenme",
-    icon: "🩸",
-    color: "#f43f5e",
-    timing: "Döngünün başlangıcı (yaklaşık 1-5 gün)",
+    title: "Menstrüasyon (Adet)",
+    shortLabel: "Menstrüasyon",
+    subtitle: "Döngünün 1–5. günleri",
+    color: "#e06d7a",
+    timing: "Döngünün ilk 1–5 günü",
     hormones:
-      "Östrojen ve progesteron seviyeleri en düşük noktadadır. Rahim içi tabaka yenilenir.",
-    body: "Vücut enerjisi içe dönüktür. Karın ve belde hafif kramp, yorgunluk ve duygusal hassasiyet olağandır.",
-    nutrition:
-      "Demir yönünden zengin gıdalar (kırmızı et, ıspanak, mercimek), sıcak bitki çayları ve magnezyum.",
-    exercise:
-      "Hafif yürüyüş, nazik esneme ve nefes egzersizleri. Ağır antrenmanlar yerine dinlenmeye öncelik verin.",
+      "Östrojen ve progesteron en düşük düzeydedir; rahim iç tabakası dökülür.",
+    body: "Kasık ve bel ağrısı, halsizlik veya hassasiyet görülebilir.",
+    nutrition: "Demir açısından zengin besinler, yeterli sıvı ve ılık içecekler.",
+    exercise: "Hafif yürüyüş ve esneme hareketleri rahatlatıcı olabilir.",
     fertility:
-      "Genellikle kısırdır; ancak kısa döngülü kadınlarda erken ovülasyon riski unutulmamalıdır.",
+      "Gebelik olasılığı düşüktür; ancak kısa döngülerde erken ovülasyon ihtimali dikkate alınmalıdır.",
   },
   follicular: {
     title: "Foliküler Faz",
-    subtitle: "Döngünün 6-12. Günleri • Zindelik ve Yükseliş",
-    icon: "🌿",
-    color: "#10b981",
-    timing: "Kanama bitiminden yumurtlama penceresine kadar",
+    shortLabel: "Foliküler",
+    subtitle: "Kanama bitiminden ovülasyona kadar",
+    color: "#4eb889",
+    timing: "Kanama bitiminden doğurgan pencereye kadar",
     hormones:
-      "FSH (Folikül Uyarıcı Hormon) yeni folikülleri olgunlaştırırken östrojen kademeli olarak yükselir.",
-    body: "Östrojen artışı mutluluk ve motivasyonu artırır; cilt parlar, enerji ve zihinsel berraklık zirveye doğru tırmanır.",
-    nutrition:
-      "Taze sebzeler, avokado, kabak çekirdeği, lifli gıdalar ve dengeli protein.",
-    exercise:
-      "Kuvvet çalışmaları, kardiyo, koşu ve yeni spor disiplinleri denemek için en uygun evre.",
+      "FSH yeni folikülleri geliştirirken östrojen kademeli olarak yükselir.",
+    body: "Enerji genellikle artar; ovülasyona yaklaştıkça servikal mukus nemlenmeye başlar.",
+    nutrition: "Dengeli protein, taze sebzeler ve lifli gıdalar.",
+    exercise: "Kuvvet ve kardiyo antrenmanları için elverişli dönemdir.",
     fertility:
-      "Pre-ovülatuar dönem: İlk günlerde kısırlık devam edebilir; mukus hissi başladığı an doğurgan pencere açılır.",
+      "İlk günlerde olasılık düşük olabilir; mukus gözlemlendiğinde doğurgan pencere açılır.",
   },
   ovulation: {
-    title: "Ovülasyon (Yumurtlama) Fazı",
-    subtitle: "Döngünün 13-16. Günleri • Zirve ve Doğurganlık",
-    icon: "🌸",
-    color: "#ec4899",
-    timing: "Döngünün ortası (yaklaşık 24-48 saatlik zirve)",
+    title: "Ovülasyon (Yumurtlama)",
+    shortLabel: "Ovülasyon",
+    subtitle: "Döngünün ortası",
+    color: "#e478a4",
+    timing: "Yumurtlama penceresi (yaklaşık 5–6 gün)",
     hormones:
-      "Östrojen tepe yapar ve LH (Lüteinleştirici Hormon) dalgası ile yumurtalıktan olgun yumurta salınır.",
-    body: "Kaygan, şeffaf, uzayan servikal mukus (yumurta akı) görülür. Libido, çekicilik hissi ve sosyal enerji en üst seviyededir.",
-    nutrition:
-      "Antioksidanlar (çilek, yaban mersini), çiğ sebzeler ve bol su.",
-    exercise:
-      "Yüksek yoğunluklu antrenman (HIIT), grup fitness seansları ve tempolu aktiviteler.",
+      "Östrojen tepe yapar ve LH artışı ile yumurtalıktan olgun yumurta salınır.",
+    body: "Şeffaf, kaygan ve uzayan (yumurta akı kıvamında) servikal mukus görülebilir.",
+    nutrition: "Bol su, sebze ve dengeli öğünler.",
+    exercise: "Tempolu ve yüksek eforlu aktiviteler genellikle rahat tolere edilir.",
     fertility:
-      "Hamile kalma olasılığının en yüksek olduğu andır. Sperm rahim içinde 5 güne kadar canlı kalabilir.",
+      "Gebelik olasılığının en yüksek olduğu dönemdir. Sperm rahim içinde 5 güne kadar canlı kalabilir.",
   },
   luteal: {
     title: "Luteal Faz",
-    subtitle: "Döngünün 15-28. Günleri • Progesteron ve Denge",
-    icon: "🌙",
-    color: "#8b5cf6",
-    timing: "Yumurtlamadan sonraki adet gününe kadar (yaklaşık 10-16 gün)",
+    shortLabel: "Luteal",
+    subtitle: "Ovülasyondan sonraki adete kadar",
+    color: "#8f84d8",
+    timing: "Ovülasyondan sonraki 10–16 gün",
     hormones:
-      "Yumurtayı bırakan folikül korpus luteum'a dönüşerek progesteron üretir. Progesteron bazal vücut ısısını 0.2 - 0.5 °C yükseltir.",
-    body: "Metabolizma hafif hızlanır. Dönem sonuna doğru hormonların düşüşüyle PMS (hassasiyet, ödem, iştah artışı) görülebilir.",
-    nutrition:
-      "Kompleks karbonhidratlar (tatlı patates, kinoa), B6 vitamini (muz, somon), magnezyum ve bol su.",
-    exercise:
-      "Pilates, orta tempolu yürüyüş, hatha yoga. Döngü sonuna yaklaştıkça yoğunluğu hafifletin.",
+      "Korpus luteum progesteron üretir; bazal vücut ısısı yaklaşık 0.2–0.5 °C yükselir.",
+    body: "Adete yaklaştıkça şişkinlik, göğüs hassasiyeti veya duygudurum değişiklikleri (PMS) görülebilir.",
+    nutrition: "Düzenli öğünler, bol su, magnezyum ve B6 içeren gıdalar; kafeini azaltmak faydalı olabilir.",
+    exercise: "Orta tempolu yürüyüş, pilates veya hafif esneme.",
     fertility:
-      "Sensiplan Çift Kontrol kuralına göre 3 gün yüksek ateş ve mukus kuruma kanıtlandığında, adet gününe kadar gebelik riski en düşük seviyededir.",
+      "Sensiplan kuralına göre 3 yüksek ısı ölçümü ve mukus kuruma doğrulandığında adete kadar gebelik olasılığı en düşük düzeydedir.",
   },
 };
 
@@ -131,6 +121,16 @@ const TR_MONTHS_FULL = [
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ] as const;
 
+const TR_WEEKDAYS_FULL = [
+  "Pazartesi",
+  "Salı",
+  "Çarşamba",
+  "Perşembe",
+  "Cuma",
+  "Cumartesi",
+  "Pazar",
+] as const;
+
 export function formatISODateTR(iso: ISODate, fullMonth = false): string {
   const d = parseInt(iso.slice(8, 10), 10);
   const m = parseInt(iso.slice(5, 7), 10) - 1;
@@ -138,6 +138,21 @@ export function formatISODateTR(iso: ISODate, fullMonth = false): string {
     ? (TR_MONTHS_FULL[m] ?? "")
     : (TR_MONTHS_SHORT[m] ?? "");
   return `${d} ${monthName}`;
+}
+
+export function formatFullDateTR(iso: ISODate): string {
+  const d = parseInt(iso.slice(8, 10), 10);
+  const m = parseInt(iso.slice(5, 7), 10) - 1;
+  const dayIdx = isoToDayIndex(iso);
+  const dow = (((dayIdx + 3) % 7) + 7) % 7;
+  const monthName = TR_MONTHS_FULL[m] ?? "";
+  const weekday = TR_WEEKDAYS_FULL[dow] ?? "";
+  return `${d} ${monthName}, ${weekday}`;
+}
+
+export function formatMonthYearTR(year: number, month: number): string {
+  const monthName = TR_MONTHS_FULL[month - 1] ?? String(month).padStart(2, "0");
+  return `${monthName} ${year}`;
 }
 
 export function formatDateRangeTR(startIso: ISODate, endIso: ISODate): string {
@@ -150,9 +165,9 @@ export function formatDateRangeTR(startIso: ISODate, endIso: ISODate): string {
     if (d1 === d2) {
       return `${d1} ${TR_MONTHS_SHORT[m1] ?? ""}`;
     }
-    return `${d1} - ${d2} ${TR_MONTHS_SHORT[m2] ?? ""}`;
+    return `${d1}–${d2} ${TR_MONTHS_SHORT[m2] ?? ""}`;
   }
-  return `${d1} ${TR_MONTHS_SHORT[m1] ?? ""} - ${d2} ${TR_MONTHS_SHORT[m2] ?? ""}`;
+  return `${d1} ${TR_MONTHS_SHORT[m1] ?? ""}–${d2} ${TR_MONTHS_SHORT[m2] ?? ""}`;
 }
 
 export function determineCyclePhase(params: {
@@ -269,24 +284,22 @@ export function determineCyclePhase(params: {
   ) {
     const dayStr =
       currentCycleDay !== undefined
-        ? `Adetin ${currentCycleDay}. Günü`
-        : "Adet Dönemi";
+        ? `Adetin ${currentCycleDay}. günü`
+        : "Adet dönemi";
     return {
       key: "menstrual",
       name: "Menstrüasyon Fazı",
       shortName: "Menstrüasyon",
-      icon: "🩸",
-      color: "#f43f5e",
-      bg: "rgba(244, 63, 94, 0.1)",
-      border: "rgba(244, 63, 94, 0.3)",
-      phaseDayText: `${dayStr} • Döngü Başlangıcı`,
+      color: "var(--accent-primary)",
+      bg: "var(--accent-surface)",
+      border: "rgba(224, 109, 122, 0.28)",
+      phaseDayText: dayStr,
       dateRangeText: schedule.menstrual.dateRangeText,
-      timingSummary: `Foliküler faz ${formatISODateTR(schedule.follicular.startDate, true)}'de başlayacak • Beklenen ovülasyon: ${schedule.ovulationPeakText}`,
+      timingSummary: `Foliküler faz başlangıcı: ${formatISODateTR(schedule.follicular.startDate, true)}`,
       hormoneInfo:
-        "Östrojen ve progesteron en düşük seviyede. Rahim içi tabaka yenileniyor.",
+        "Östrojen ve progesteron en düşük düzeyde.",
       fertilityInfo:
-        "Düşük hamilelik olasılığı (Erken ovülasyon istisnaları hariç).",
-      tips: "Dinlenmeye özen gösterin, magnezyum alın ve hafif yürüyüş yapın.",
+        "Düşük gebelik olasılığı (erken ovülasyon istisnaları hariç).",
       schedule,
     };
   }
@@ -307,37 +320,30 @@ export function determineCyclePhase(params: {
         ? Math.max(1, currentCycleDay - estimatedOvDay)
         : undefined;
     const dayStr = lutealDay
-      ? `Luteal Fazın ${lutealDay}. Günü`
-      : "Luteal Faz";
+      ? `Luteal fazın ${lutealDay}. günü`
+      : "Luteal faz";
     const untilPeriodStr =
       daysUntilPeriod !== undefined
-        ? ` • Adete ${Math.max(0, daysUntilPeriod)} gün`
+        ? ` · Adete ${Math.max(0, daysUntilPeriod)} gün`
         : "";
 
-    let fertilityMsg =
-      "Düşük hamilelik olasılığı (Yumurtlama penceresi kapandı).";
-    if (isPostOvulatory) {
-      fertilityMsg =
-        "Biyolojik Kısır Dönem (Sensiplan kuralı ile ovülasyon kanıtlandı).";
-    }
+    const fertilityMsg = isPostOvulatory
+      ? "Sensiplan kuralına göre ovülasyon doğrulandı."
+      : "Yumurtlama penceresi tamamlandı.";
 
     return {
       key: "luteal",
       name: "Luteal Faz",
       shortName: "Luteal",
-      icon: "🌙",
-      color: "#8b5cf6",
-      bg: "rgba(139, 92, 246, 0.1)",
-      border: "rgba(139, 92, 246, 0.3)",
+      color: "var(--luteal-color)",
+      bg: "var(--luteal-surface)",
+      border: "rgba(143, 132, 216, 0.28)",
       phaseDayText: `${dayStr}${untilPeriodStr}`,
       dateRangeText: schedule.luteal.dateRangeText,
-      timingSummary: isPostOvulatory
-        ? `Ovülasyon doğrulandı • Beklenen sonraki adet: ${schedule.nextPeriodText}`
-        : `Ovülasyon ${schedule.ovulationPeakText}'de tamamlandı • Beklenen sonraki adet: ${schedule.nextPeriodText}`,
+      timingSummary: `Sonraki tahmini adet: ${schedule.nextPeriodText}`,
       hormoneInfo:
-        "Progesteron hormonu baskın, bazal vücut ısısı yüksek seviyede. Korpus luteum aktif.",
+        "Progesteron baskın, bazal vücut ısısı yüksek seyreder.",
       fertilityInfo: fertilityMsg,
-      tips: "Metabolizma hafif hızlanır. Kafeini sınırlayın, B6 vitamini ve kaliteli uyku tercih edin.",
       schedule,
     };
   }
@@ -359,26 +365,23 @@ export function determineCyclePhase(params: {
   ) {
     const isPeak = currentCycleDay === estimatedOvDay;
     const dayStr = isPeak
-      ? `✨ Tahmini Yumurtlama Günü: ${schedule.ovulationPeakText} (LH Zirvesi)`
+      ? `Tahmini yumurtlama günü (${schedule.ovulationPeakText})`
       : currentCycleDay !== undefined
-        ? `Doğurgan Pencere (Döngü Günü ${currentCycleDay})`
-        : "Yumurtlama Fazı";
+        ? `Doğurgan pencere (${currentCycleDay}. gün)`
+        : "Ovülasyon dönemi";
 
     return {
       key: "ovulation",
       name: "Ovülasyon Fazı",
       shortName: "Ovülasyon",
-      icon: "🌸",
-      color: "#ec4899",
-      bg: "rgba(236, 72, 153, 0.1)",
-      border: "rgba(236, 72, 153, 0.3)",
+      color: "var(--ovulation-color)",
+      bg: "var(--ovulation-surface)",
+      border: "rgba(228, 120, 164, 0.28)",
       phaseDayText: dayStr,
       dateRangeText: schedule.ovulationWindow.dateRangeText,
-      timingSummary: `Tahmini ovülasyon: ${schedule.ovulationPeakText} • Beklenen sonraki adet: ${schedule.nextPeriodText}`,
-      hormoneInfo:
-        "Östrojen zirvede, LH dalgası ovülasyonu tetikliyor. Enerji ve libido yüksek.",
-      fertilityInfo: "En yüksek hamilelik olasılığı (Doğurgan pencere açık).",
-      tips: "Sosyal aktiviteler, yaratıcı projeler ve tempolu egzersiz için harika bir dönem.",
+      timingSummary: `Tahmini ovülasyon: ${schedule.ovulationPeakText}`,
+      hormoneInfo: "Östrojen ve LH yükselişte.",
+      fertilityInfo: "Yüksek gebelik olasılığı (doğurgan pencere açık).",
       schedule,
     };
   }
@@ -386,25 +389,25 @@ export function determineCyclePhase(params: {
   // 4. Follicular Phase
   const dayStr =
     currentCycleDay !== undefined
-      ? `Foliküler Faz (${currentCycleDay}. Gün)`
-      : "Foliküler Faz";
+      ? `Foliküler faz (${currentCycleDay}. gün)`
+      : "Foliküler faz";
   return {
     key: "follicular",
     name: "Foliküler Faz",
     shortName: "Foliküler",
-    icon: "🌿",
-    color: "#10b981",
-    bg: "rgba(16, 185, 129, 0.1)",
-    border: "rgba(16, 185, 129, 0.3)",
-    phaseDayText: `${dayStr} • Enerji Artışı`,
+    color: "var(--fertile-color)",
+    bg: "var(--fertile-surface)",
+    border: "rgba(78, 184, 137, 0.28)",
+    phaseDayText: dayStr,
     dateRangeText: schedule.follicular.dateRangeText,
-    timingSummary: `Foliküler faz ${schedule.follicular.dateRangeText} arası • Beklenen ovülasyon: ${schedule.ovulationPeakText} (${schedule.daysUntilOvulation > 0 ? `${schedule.daysUntilOvulation} gün sonra` : "yakında"})`,
-    hormoneInfo:
-      "FSH yeni yumurtaları olgunlaştırıyor, östrojen kademeli yükseliyor.",
+    timingSummary:
+      schedule.daysUntilOvulation > 0
+        ? `Ovülasyona tahmini ${schedule.daysUntilOvulation} gün`
+        : `Tahmini ovülasyon: ${schedule.ovulationPeakText}`,
+    hormoneInfo: "FSH ve östrojen kademeli olarak yükseliyor.",
     fertilityInfo: sensiplan?.preOvulatory.isPreOvulatoryInfertile
-      ? "Erken Kısır Dönem (Pre-ovülatuar güvenli günler)."
-      : "Doğurganlığa Geçiş (Yumurtlama yaklaşıyor).",
-    tips: "Kuvvet antrenmanları ve yeni hedeflere odaklanmak için ideal zaman.",
+      ? "Ovülasyon öncesi düşük olasılık."
+      : "Yumurtlama penceresi yaklaşıyor.",
     schedule,
   };
 }

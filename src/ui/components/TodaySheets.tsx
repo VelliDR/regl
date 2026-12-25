@@ -14,6 +14,23 @@ import {
 } from "../phaseSchedule";
 import { STRINGS } from "../strings.tr";
 import { Chip } from "./Chip";
+import {
+  IconActivity,
+  IconBook,
+  IconCalendar,
+  IconCervix,
+  IconCheck,
+  IconDroplet,
+  IconHeart,
+  IconMinus,
+  IconMood,
+  IconMucus,
+  IconNote,
+  IconPlus,
+  IconThermometer,
+  IconX,
+  PhaseIcon,
+} from "./Icons";
 
 export type ActiveSheetType =
   | "bleeding"
@@ -83,21 +100,8 @@ interface TodaySheetsProps {
   readonly phaseDetails: CyclePhaseDetails;
 }
 
-const SHEET_SAVE_BUTTON_STYLE = {
-  width: "100%",
-  marginTop: "24px",
-  padding: "12px",
-  backgroundColor: "var(--accent-primary)",
-  color: "#ffffff",
-  border: "none",
-  borderRadius: "var(--radius-md)",
-  fontSize: "14px",
-  fontWeight: "700",
-  cursor: "pointer",
-} as const;
-
 export function TodaySheets(props: TodaySheetsProps) {
-  const { activeSheet, onClose, onSwitchSheet, saveCurrent } = props;
+  const { activeSheet, onClose, saveCurrent } = props;
   if (activeSheet === null) return null;
 
   const updateCervixField = (patch: Partial<CervixRecord>) => {
@@ -117,6 +121,74 @@ export function TodaySheets(props: TodaySheetsProps) {
     }
   };
 
+  const renderSheetHeader = () => {
+    switch (activeSheet) {
+      case "bleeding":
+        return (
+          <>
+            <IconDroplet size={18} color="var(--accent-primary)" />
+            <span>{STRINGS.today.bleeding}</span>
+          </>
+        );
+      case "bbt":
+        return (
+          <>
+            <IconThermometer size={18} color="var(--fertile-color)" />
+            <span>{STRINGS.today.bbt}</span>
+          </>
+        );
+      case "mucus":
+        return (
+          <>
+            <IconMucus size={18} color="var(--fertile-color)" />
+            <span>{STRINGS.today.mucus}</span>
+          </>
+        );
+      case "cervix":
+        return (
+          <>
+            <IconCervix size={18} color="var(--ovulation-color)" />
+            <span>{STRINGS.today.cervix}</span>
+          </>
+        );
+      case "symptoms":
+        return (
+          <>
+            <IconActivity size={18} color="var(--accent-primary)" />
+            <span>{STRINGS.today.symptoms}</span>
+          </>
+        );
+      case "mood":
+        return (
+          <>
+            <IconMood size={18} color="var(--luteal-color)" />
+            <span>{STRINGS.today.mood}</span>
+          </>
+        );
+      case "sex":
+        return (
+          <>
+            <IconHeart size={18} color="var(--accent-primary)" />
+            <span>{STRINGS.today.sex}</span>
+          </>
+        );
+      case "note":
+        return (
+          <>
+            <IconNote size={18} color="var(--text-secondary)" />
+            <span>{STRINGS.today.notes}</span>
+          </>
+        );
+      case "phase_info":
+        return (
+          <>
+            <IconBook size={18} color="var(--accent-primary)" />
+            <span>Döngü Fazları Rehberi</span>
+          </>
+        );
+    }
+  };
+
   return (
     <div
       className="sheet-backdrop"
@@ -130,16 +202,16 @@ export function TodaySheets(props: TodaySheetsProps) {
         className="sheet-container"
         role="dialog"
         aria-modal="true"
-        aria-label="Günlük Veri Giriş Çekmecesi"
+        aria-label="Günlük kayıt çekmecesi"
       >
-        {/* Sheet Drag Handle */}
+        {/* Drag Handle */}
         <div
           style={{
-            width: "40px",
+            width: "36px",
             height: "4px",
             backgroundColor: "var(--border-strong)",
             borderRadius: "2px",
-            margin: "0 auto 12px",
+            margin: "0 auto 14px",
           }}
         />
 
@@ -150,42 +222,35 @@ export function TodaySheets(props: TodaySheetsProps) {
             justifyContent: "space-between",
             alignItems: "center",
             marginBottom: "16px",
-            paddingBottom: "8px",
+            paddingBottom: "12px",
             borderBottom: "1px solid var(--border-subtle)",
           }}
         >
           <h3
             style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
               fontSize: "16px",
               fontWeight: "700",
               color: "var(--text-primary)",
             }}
           >
-            {activeSheet === "bleeding" && `🩸 ${STRINGS.today.bleeding}`}
-            {activeSheet === "bbt" && `🌡️ ${STRINGS.today.bbt}`}
-            {activeSheet === "mucus" && `💧 ${STRINGS.today.mucus}`}
-            {activeSheet === "cervix" && `🌺 ${STRINGS.today.cervix}`}
-            {activeSheet === "symptoms" && `⚡ ${STRINGS.today.symptoms}`}
-            {activeSheet === "mood" && `✨ ${STRINGS.today.mood}`}
-            {activeSheet === "sex" && `❤️ ${STRINGS.today.sex}`}
-            {activeSheet === "note" && `📝 ${STRINGS.today.notes}`}
-            {activeSheet === "phase_info" && "📖 Döngü Fazları Rehberi"}
+            {renderSheetHeader()}
           </h3>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Kapat"
+            className="icon-btn"
             style={{
-              padding: "6px 14px",
-              backgroundColor: "var(--accent-primary)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "var(--radius-full)",
-              fontSize: "12px",
-              fontWeight: "700",
-              cursor: "pointer",
+              width: "34px",
+              height: "34px",
+              backgroundColor: "var(--bg-elevated)",
+              color: "var(--text-secondary)",
             }}
           >
-            Tamam ✓
+            <IconX size={16} />
           </button>
         </div>
 
@@ -194,12 +259,12 @@ export function TodaySheets(props: TodaySheetsProps) {
           <div>
             <p
               style={{
-                fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "10px",
+                fontSize: "13px",
+                color: "var(--text-secondary)",
+                marginBottom: "12px",
               }}
             >
-              Bugünkü kanama şiddetini seçin:
+              Kanama yoğunluğunu seçin:
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(["spotting", "light", "medium", "heavy"] as const).map(
@@ -214,38 +279,51 @@ export function TodaySheets(props: TodaySheetsProps) {
               )}
             </div>
 
-            <div style={{ marginTop: "16px" }}>
+            <div
+              style={{
+                marginTop: "18px",
+                padding: "12px",
+                backgroundColor: "var(--bg-elevated)",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
               <label
                 style={{
-                  fontSize: "12px",
-                  color: "var(--text-secondary)",
+                  fontSize: "13px",
+                  color: "var(--text-primary)",
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
+                  justifyContent: "space-between",
+                  gap: "12px",
                   cursor: "pointer",
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={props.cycleOverride}
-                  onChange={(e) => {
-                    const val = (e.target as HTMLInputElement).checked;
-                    props.setCycleOverride(val);
-                    saveCurrent({ cycleStartOverride: val || undefined });
-                  }}
-                />
-                Bu günü zorla yeni döngü başlangıcı (1. Gün) yap
+                <span>Yeni döngü başlangıcı (1. gün) olarak işaretle</span>
+                <span className="toggle-wrap">
+                  <input
+                    type="checkbox"
+                    checked={props.cycleOverride}
+                    onChange={(e) => {
+                      const val = (e.target as HTMLInputElement).checked;
+                      props.setCycleOverride(val);
+                      saveCurrent({ cycleStartOverride: val || undefined });
+                    }}
+                  />
+                  <span className="toggle-track" />
+                </span>
               </label>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -257,7 +335,11 @@ export function TodaySheets(props: TodaySheetsProps) {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                marginBottom: "12px",
+                gap: "12px",
+                padding: "10px 12px",
+                backgroundColor: "var(--bg-elevated)",
+                borderRadius: "var(--radius-sm)",
+                marginBottom: "14px",
               }}
             >
               <label
@@ -267,41 +349,47 @@ export function TodaySheets(props: TodaySheetsProps) {
                   color: "var(--text-primary)",
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "10px",
+                  cursor: "pointer",
                 }}
               >
-                <input
-                  type="checkbox"
-                  checked={props.hasBbt}
-                  onChange={(e) => {
-                    const checked = (e.target as HTMLInputElement).checked;
-                    props.setHasBbt(checked);
-                    saveCurrent({
-                      bbt: checked
-                        ? {
-                            value: Math.round(
-                              props.bbtValue * 100,
-                            ) as CentiCelsius,
-                            time: props.bbtTime,
-                            ...(props.disturbances.length > 0
-                              ? { disturbances: props.disturbances }
-                              : {}),
-                            ...(props.bbtExcluded ? { excluded: true } : {}),
-                          }
-                        : undefined,
-                    });
-                  }}
-                />
-                Ölçüm Kaydet
+                <span className="toggle-wrap">
+                  <input
+                    type="checkbox"
+                    checked={props.hasBbt}
+                    onChange={(e) => {
+                      const checked = (e.target as HTMLInputElement).checked;
+                      props.setHasBbt(checked);
+                      saveCurrent({
+                        bbt: checked
+                          ? {
+                              value: Math.round(
+                                props.bbtValue * 100,
+                              ) as CentiCelsius,
+                              time: props.bbtTime,
+                              ...(props.disturbances.length > 0
+                                ? { disturbances: props.disturbances }
+                                : {}),
+                              ...(props.bbtExcluded ? { excluded: true } : {}),
+                            }
+                          : undefined,
+                      });
+                    }}
+                  />
+                  <span className="toggle-track" />
+                </span>
+                Ölçüm kaydet
               </label>
 
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <label
-                  style={{ fontSize: "11px", color: "var(--text-muted)" }}
+                  htmlFor="bbt-time-input"
+                  style={{ fontSize: "12px", color: "var(--text-muted)" }}
                 >
                   Saat:
                 </label>
                 <input
+                  id="bbt-time-input"
                   type="time"
                   value={props.bbtTime}
                   onChange={(e) => {
@@ -322,14 +410,8 @@ export function TodaySheets(props: TodaySheetsProps) {
                       });
                     }
                   }}
-                  style={{
-                    backgroundColor: "var(--bg-elevated)",
-                    border: "1px solid var(--border-subtle)",
-                    color: "var(--text-primary)",
-                    padding: "4px 8px",
-                    borderRadius: "var(--radius-sm)",
-                    fontSize: "12px",
-                  }}
+                  className="field-select"
+                  style={{ fontSize: "12px", padding: "5px 8px" }}
                 />
               </div>
             </div>
@@ -341,8 +423,8 @@ export function TodaySheets(props: TodaySheetsProps) {
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    gap: "16px",
-                    margin: "16px 0 8px",
+                    gap: "18px",
+                    margin: "16px 0 10px",
                   }}
                 >
                   <button
@@ -356,19 +438,22 @@ export function TodaySheets(props: TodaySheetsProps) {
                       border: "1px solid var(--border-strong)",
                       backgroundColor: "var(--bg-elevated)",
                       color: "var(--text-primary)",
-                      fontSize: "20px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                       cursor: "pointer",
                     }}
                   >
-                    −
+                    <IconMinus size={18} />
                   </button>
                   <span
                     style={{
                       fontSize: "32px",
                       fontWeight: "800",
-                      color: "var(--accent-primary)",
-                      minWidth: "120px",
+                      color: "var(--fertile-color)",
+                      minWidth: "126px",
                       textAlign: "center",
+                      letterSpacing: "-0.02em",
                     }}
                   >
                     {props.bbtValue.toFixed(2)} °C
@@ -384,11 +469,13 @@ export function TodaySheets(props: TodaySheetsProps) {
                       border: "1px solid var(--border-strong)",
                       backgroundColor: "var(--bg-elevated)",
                       color: "var(--text-primary)",
-                      fontSize: "20px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                       cursor: "pointer",
                     }}
                   >
-                    +
+                    <IconPlus size={18} />
                   </button>
                 </div>
 
@@ -398,14 +485,14 @@ export function TodaySheets(props: TodaySheetsProps) {
                     justifyContent: "center",
                     alignItems: "center",
                     gap: "8px",
-                    marginBottom: "14px",
+                    marginBottom: "16px",
                   }}
                 >
                   <label
                     htmlFor="bbt-direct-input"
-                    style={{ fontSize: "11px", color: "var(--text-muted)" }}
+                    style={{ fontSize: "12px", color: "var(--text-muted)" }}
                   >
-                    Hassas Giriş (0.01 °C):
+                    Hassas değer:
                   </label>
                   <input
                     id="bbt-direct-input"
@@ -433,15 +520,12 @@ export function TodaySheets(props: TodaySheetsProps) {
                         },
                       });
                     }}
+                    className="field-input"
                     style={{
-                      width: "84px",
-                      padding: "5px 8px",
-                      backgroundColor: "var(--bg-elevated)",
-                      border: "1px solid var(--border-subtle)",
-                      borderRadius: "var(--radius-sm)",
-                      color: "var(--text-primary)",
+                      width: "88px",
+                      padding: "6px 8px",
                       fontSize: "13px",
-                      fontWeight: "600",
+                      fontWeight: "700",
                       textAlign: "center",
                     }}
                   />
@@ -450,18 +534,19 @@ export function TodaySheets(props: TodaySheetsProps) {
                 <p
                   style={{
                     fontSize: "12px",
-                    color: "var(--text-muted)",
+                    fontWeight: "600",
+                    color: "var(--text-secondary)",
                     marginBottom: "8px",
                   }}
                 >
-                  Bozucu Etkenler:
+                  {STRINGS.today.disturbances}
                 </p>
                 <div
                   style={{
                     display: "flex",
                     flexWrap: "wrap",
                     gap: "6px",
-                    marginBottom: "12px",
+                    marginBottom: "14px",
                   }}
                 >
                   {(Object.keys(STRINGS.disturbances) as DisturbanceType[]).map(
@@ -478,35 +563,42 @@ export function TodaySheets(props: TodaySheetsProps) {
 
                 <label
                   style={{
-                    fontSize: "12px",
+                    fontSize: "13px",
                     color: "var(--text-secondary)",
                     display: "flex",
                     alignItems: "center",
-                    gap: "8px",
-                    marginTop: "8px",
+                    justifyContent: "space-between",
+                    gap: "10px",
+                    padding: "10px 12px",
+                    backgroundColor: "var(--bg-elevated)",
+                    borderRadius: "var(--radius-sm)",
+                    cursor: "pointer",
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={props.bbtExcluded}
-                    onChange={(e) => {
-                      const val = (e.target as HTMLInputElement).checked;
-                      props.setBbtExcluded(val);
-                      saveCurrent({
-                        bbt: {
-                          value: Math.round(
-                            props.bbtValue * 100,
-                          ) as CentiCelsius,
-                          time: props.bbtTime,
-                          ...(props.disturbances.length > 0
-                            ? { disturbances: props.disturbances }
-                            : {}),
-                          ...(val ? { excluded: true } : {}),
-                        },
-                      });
-                    }}
-                  />
-                  Ölçümü kaplama çizgisi hesabından hariç tut (parantezli)
+                  <span>Bu ölçümü hesaplamadan hariç tut</span>
+                  <span className="toggle-wrap">
+                    <input
+                      type="checkbox"
+                      checked={props.bbtExcluded}
+                      onChange={(e) => {
+                        const val = (e.target as HTMLInputElement).checked;
+                        props.setBbtExcluded(val);
+                        saveCurrent({
+                          bbt: {
+                            value: Math.round(
+                              props.bbtValue * 100,
+                            ) as CentiCelsius,
+                            time: props.bbtTime,
+                            ...(props.disturbances.length > 0
+                              ? { disturbances: props.disturbances }
+                              : {}),
+                            ...(val ? { excluded: true } : {}),
+                          },
+                        });
+                      }}
+                    />
+                    <span className="toggle-track" />
+                  </span>
                 </label>
               </div>
             )}
@@ -514,11 +606,12 @@ export function TodaySheets(props: TodaySheetsProps) {
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -528,18 +621,19 @@ export function TodaySheets(props: TodaySheetsProps) {
             <p
               style={{
                 fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "6px",
+                fontWeight: "600",
+                color: "var(--text-secondary)",
+                marginBottom: "8px",
               }}
             >
-              Hissiyat:
+              Hissiyat
             </p>
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                gap: "6px",
-                marginBottom: "12px",
+                gap: "8px",
+                marginBottom: "14px",
               }}
             >
               {(["dry", "nothing", "moist", "wet"] as MucusSensation[]).map(
@@ -548,6 +642,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                     key={sens}
                     label={STRINGS.mucusSensation[sens]}
                     selected={props.mucusSens === sens}
+                    activeColor="var(--fertile-color)"
                     onToggle={() => {
                       const next = props.mucusSens === sens ? undefined : sens;
                       props.setMucusSens(next);
@@ -570,13 +665,14 @@ export function TodaySheets(props: TodaySheetsProps) {
             <p
               style={{
                 fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "6px",
+                fontWeight: "600",
+                color: "var(--text-secondary)",
+                marginBottom: "8px",
               }}
             >
-              Görünüm:
+              Görünüm
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(
                 [
                   "none",
@@ -590,6 +686,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                   key={app}
                   label={STRINGS.mucusAppearance[app]}
                   selected={props.mucusApp === app}
+                  activeColor="var(--fertile-color)"
                   onToggle={() => {
                     const next = props.mucusApp === app ? undefined : app;
                     props.setMucusApp(next);
@@ -611,13 +708,13 @@ export function TodaySheets(props: TodaySheetsProps) {
             {Boolean(props.mucusSens) !== Boolean(props.mucusApp) && (
               <p
                 style={{
-                  marginTop: "10px",
-                  fontSize: "11px",
+                  marginTop: "12px",
+                  fontSize: "12px",
                   color: "var(--accent-primary)",
                   fontWeight: "600",
                 }}
               >
-                Kaydın tamamlanması için hem hissiyat hem de görünüm seçin.
+                Kaydedilmesi için hem hissiyat hem görünüm seçin.
               </p>
             )}
 
@@ -639,51 +736,51 @@ export function TodaySheets(props: TodaySheetsProps) {
                   cursor: "pointer",
                 }}
               >
-                Mukus Gözlemini Temizle
+                Gözlemi temizle
               </button>
             )}
 
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
-        {/* Cervix (Rahim Ağzı) */}
+        {/* Cervix */}
         {activeSheet === "cervix" && (
           <div>
             <p
               style={{
                 fontSize: "12px",
                 color: "var(--text-muted)",
-                marginBottom: "10px",
-                lineHeight: "1.4",
+                marginBottom: "14px",
               }}
             >
-              Mukus gözleminin belirsiz olduğu döngülerde Sensiplan ikinci
-              biyolojik gösterge olarak rahim ağzı muayenesini destekler.
+              İsteğe bağlı ek gözlem.
             </p>
 
             <p
               style={{
                 fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "6px",
+                fontWeight: "600",
+                color: "var(--text-secondary)",
+                marginBottom: "8px",
               }}
             >
-              Konum:
+              Konum
             </p>
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                gap: "6px",
-                marginBottom: "12px",
+                gap: "8px",
+                marginBottom: "14px",
               }}
             >
               {(["low", "high"] as const).map((pos) => (
@@ -704,18 +801,19 @@ export function TodaySheets(props: TodaySheetsProps) {
             <p
               style={{
                 fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "6px",
+                fontWeight: "600",
+                color: "var(--text-secondary)",
+                marginBottom: "8px",
               }}
             >
-              Sertlik:
+              Sertlik
             </p>
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
-                gap: "6px",
-                marginBottom: "12px",
+                gap: "8px",
+                marginBottom: "14px",
               }}
             >
               {(["firm", "soft"] as const).map((firm) => (
@@ -736,13 +834,14 @@ export function TodaySheets(props: TodaySheetsProps) {
             <p
               style={{
                 fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "6px",
+                fontWeight: "600",
+                color: "var(--text-secondary)",
+                marginBottom: "8px",
               }}
             >
-              Açıklık:
+              Açıklık
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(["closed", "open"] as const).map((open) => (
                 <Chip
                   key={open}
@@ -771,18 +870,19 @@ export function TodaySheets(props: TodaySheetsProps) {
                   cursor: "pointer",
                 }}
               >
-                Serviks Kaydını Temizle
+                Kaydı temizle
               </button>
             )}
 
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -791,14 +891,14 @@ export function TodaySheets(props: TodaySheetsProps) {
           <div>
             <p
               style={{
-                fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "10px",
+                fontSize: "13px",
+                color: "var(--text-secondary)",
+                marginBottom: "12px",
               }}
             >
-              Hissedilen fiziksel belirtileri seçin:
+              Bugünkü belirtileri seçin:
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(
                 Object.keys(
                   STRINGS.symptoms,
@@ -816,11 +916,12 @@ export function TodaySheets(props: TodaySheetsProps) {
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -829,20 +930,21 @@ export function TodaySheets(props: TodaySheetsProps) {
           <div>
             <p
               style={{
-                fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "10px",
+                fontSize: "13px",
+                color: "var(--text-secondary)",
+                marginBottom: "12px",
               }}
             >
-              Bugünkü ruh halinizi seçin:
+              Bugün nasıl hissediyorsunuz?
             </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(Object.keys(STRINGS.mood) as (keyof typeof STRINGS.mood)[]).map(
                 (mKey) => (
                   <Chip
                     key={mKey}
                     label={STRINGS.mood[mKey]}
                     selected={props.mood.includes(mKey)}
+                    activeColor="var(--luteal-color)"
                     onToggle={() => props.onMoodToggle(mKey)}
                   />
                 ),
@@ -852,11 +954,12 @@ export function TodaySheets(props: TodaySheetsProps) {
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -865,21 +968,14 @@ export function TodaySheets(props: TodaySheetsProps) {
           <div>
             <p
               style={{
-                fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "10px",
+                fontSize: "13px",
+                color: "var(--text-secondary)",
+                marginBottom: "12px",
               }}
             >
-              Cinsel birliktelik:
+              Cinsel aktivite durumu:
             </p>
-            <div
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "6px",
-                marginBottom: "16px",
-              }}
-            >
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
               {(["none", "protected", "unprotected"] as const).map((sVal) => (
                 <Chip
                   key={sVal}
@@ -894,31 +990,15 @@ export function TodaySheets(props: TodaySheetsProps) {
               ))}
             </div>
 
-            <div style={{ textAlign: "right", marginBottom: "16px" }}>
-              <button
-                type="button"
-                onClick={() => onSwitchSheet("note")}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--accent-primary)",
-                  fontSize: "12px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                }}
-              >
-                📝 Kişisel Not Yaz ›
-              </button>
-            </div>
-
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -927,64 +1007,37 @@ export function TodaySheets(props: TodaySheetsProps) {
           <div>
             <p
               style={{
-                fontSize: "12px",
-                color: "var(--text-muted)",
-                marginBottom: "8px",
+                fontSize: "13px",
+                color: "var(--text-secondary)",
+                marginBottom: "10px",
               }}
             >
-              Bugün hakkında kişisel notlarınız:
+              Bugüne dair notunuz:
             </p>
             <textarea
               value={props.note}
-              placeholder="Bugün nasıl hissediyorsunuz? Not ekleyin..."
+              placeholder="Not ekleyin..."
               onInput={(e) => {
                 props.onNoteChange((e.target as HTMLTextAreaElement).value);
               }}
               onBlur={props.onNoteBlur}
+              className="field-input"
               style={{
-                width: "100%",
-                minHeight: "100px",
-                backgroundColor: "var(--bg-elevated)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-sm)",
-                padding: "10px",
-                color: "var(--text-primary)",
-                fontSize: "14px",
-                fontFamily: "inherit",
+                minHeight: "110px",
                 resize: "vertical",
+                lineHeight: "1.5",
               }}
             />
-            <div
-              style={{
-                marginTop: "10px",
-                textAlign: "left",
-                marginBottom: "16px",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => onSwitchSheet("sex")}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--accent-primary)",
-                  fontSize: "12px",
-                  fontWeight: "600",
-                  cursor: "pointer",
-                }}
-              >
-                ‹ ❤️ Cinsel Birliktelik Ayarla
-              </button>
-            </div>
 
             <button
               type="button"
               onClick={onClose}
-              style={SHEET_SAVE_BUTTON_STYLE}
+              className="btn-primary"
+              style={{ marginTop: "20px" }}
             >
-              Kaydet ve Kapat ✓
+              <IconCheck size={16} />
+              Kaydet ve Kapat
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
 
@@ -995,7 +1048,7 @@ export function TodaySheets(props: TodaySheetsProps) {
               style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(4, 1fr)",
-                gap: "4px",
+                gap: "6px",
                 marginBottom: "16px",
               }}
             >
@@ -1010,25 +1063,30 @@ export function TodaySheets(props: TodaySheetsProps) {
                     type="button"
                     onClick={() => props.setInspectedPhase(pKey)}
                     style={{
-                      padding: "8px 2px",
+                      padding: "9px 4px",
                       border: isSelected
-                        ? `2px solid ${item.color}`
+                        ? `1.5px solid ${item.color}`
                         : "1px solid var(--border-subtle)",
                       borderRadius: "var(--radius-sm)",
                       backgroundColor: isSelected
-                        ? `${item.color}22`
+                        ? `${item.color}1e`
                         : "var(--bg-elevated)",
                       color: isSelected ? item.color : "var(--text-muted)",
                       fontSize: "11px",
-                      fontWeight: isSelected ? "700" : "500",
+                      fontWeight: isSelected ? "700" : "600",
                       cursor: "pointer",
-                      textAlign: "center",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "4px",
                     }}
                   >
-                    <div>{item.icon}</div>
-                    <div style={{ marginTop: "2px" }}>
-                      {item.title.split(" ")[0]}
-                    </div>
+                    <PhaseIcon
+                      phase={pKey}
+                      size={17}
+                      color={isSelected ? item.color : "var(--text-muted)"}
+                    />
+                    <span>{item.shortLabel}</span>
                   </button>
                 );
               })}
@@ -1037,62 +1095,70 @@ export function TodaySheets(props: TodaySheetsProps) {
             {(() => {
               const g = PHASE_GUIDE_DATA[props.inspectedPhase];
               const s = props.phaseDetails.schedule;
+              const phaseDateRange =
+                props.inspectedPhase === "menstrual"
+                  ? s.menstrual.dateRangeText
+                  : props.inspectedPhase === "follicular"
+                    ? s.follicular.dateRangeText
+                    : props.inspectedPhase === "ovulation"
+                      ? `${s.ovulationWindow.dateRangeText} (Tahmini: ${s.ovulationPeakText})`
+                      : s.luteal.dateRangeText;
+
               return (
                 <div
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: "12px",
+                    gap: "10px",
                   }}
                 >
                   <div
                     style={{
-                      padding: "12px",
+                      padding: "13px",
                       borderRadius: "var(--radius-md)",
                       backgroundColor: `${g.color}14`,
-                      border: `1px solid ${g.color}40`,
+                      border: `1px solid ${g.color}38`,
                     }}
                   >
                     <h4
                       style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
                         fontSize: "15px",
                         fontWeight: "700",
                         color: g.color,
                         margin: "0 0 4px",
                       }}
                     >
-                      {g.icon} {g.title}
+                      <PhaseIcon phase={props.inspectedPhase} size={17} color={g.color} />
+                      <span>{g.title}</span>
                     </h4>
                     <p
                       style={{
                         fontSize: "12px",
                         color: "var(--text-secondary)",
-                        fontWeight: "600",
-                        margin: "0 0 8px",
+                        margin: "0 0 10px",
                       }}
                     >
                       {g.subtitle}
                     </p>
                     <div
                       style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
                         backgroundColor: "var(--bg-surface)",
-                        padding: "6px 10px",
+                        padding: "5px 10px",
                         borderRadius: "var(--radius-sm)",
-                        fontSize: "11px",
-                        fontWeight: "700",
-                        color: g.color,
-                        display: "inline-block",
+                        fontSize: "11.5px",
+                        fontWeight: "600",
+                        color: "var(--text-primary)",
                         border: "1px solid var(--border-subtle)",
                       }}
                     >
-                      📅 Bu Döngüdeki Tarihler:{" "}
-                      {props.inspectedPhase === "menstrual"
-                        ? s.menstrual.dateRangeText
-                        : props.inspectedPhase === "follicular"
-                          ? s.follicular.dateRangeText
-                          : props.inspectedPhase === "ovulation"
-                            ? `${s.ovulationWindow.dateRangeText} (Tahmini Ovülasyon: ${s.ovulationPeakText})`
-                            : s.luteal.dateRangeText}
+                      <IconCalendar size={13} color={g.color} />
+                      <span>Bu döngüde: {phaseDateRange}</span>
                     </div>
                   </div>
 
@@ -1100,7 +1166,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                     style={{
                       backgroundColor: "var(--bg-elevated)",
                       padding: "12px",
-                      borderRadius: "var(--radius-md)",
+                      borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1112,13 +1178,13 @@ export function TodaySheets(props: TodaySheetsProps) {
                         marginBottom: "4px",
                       }}
                     >
-                      🧬 Hormonal Durum ve Biyoloji
+                      Hormonal Durum
                     </strong>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "12.5px",
                         color: "var(--text-secondary)",
-                        lineHeight: "1.4",
+                        lineHeight: "1.45",
                         margin: 0,
                       }}
                     >
@@ -1130,7 +1196,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                     style={{
                       backgroundColor: "var(--bg-elevated)",
                       padding: "12px",
-                      borderRadius: "var(--radius-md)",
+                      borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1142,13 +1208,13 @@ export function TodaySheets(props: TodaySheetsProps) {
                         marginBottom: "4px",
                       }}
                     >
-                      🧘 Vücut & Belirtiler
+                      Belirtiler ve Vücut
                     </strong>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "12.5px",
                         color: "var(--text-secondary)",
-                        lineHeight: "1.4",
+                        lineHeight: "1.45",
                         margin: 0,
                       }}
                     >
@@ -1160,7 +1226,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                     style={{
                       backgroundColor: "var(--bg-elevated)",
                       padding: "12px",
-                      borderRadius: "var(--radius-md)",
+                      borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1172,27 +1238,27 @@ export function TodaySheets(props: TodaySheetsProps) {
                         marginBottom: "4px",
                       }}
                     >
-                      🏃‍♀️ Egzersiz & Beslenme
+                      Hareket ve Beslenme
                     </strong>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "12.5px",
                         color: "var(--text-secondary)",
-                        lineHeight: "1.4",
+                        lineHeight: "1.45",
                         margin: "0 0 6px",
                       }}
                     >
-                      • <strong>Hareket:</strong> {g.exercise}
+                      {g.exercise}
                     </p>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "12.5px",
                         color: "var(--text-secondary)",
-                        lineHeight: "1.4",
+                        lineHeight: "1.45",
                         margin: 0,
                       }}
                     >
-                      • <strong>Beslenme:</strong> {g.nutrition}
+                      {g.nutrition}
                     </p>
                   </div>
 
@@ -1200,7 +1266,7 @@ export function TodaySheets(props: TodaySheetsProps) {
                     style={{
                       backgroundColor: "var(--bg-elevated)",
                       padding: "12px",
-                      borderRadius: "var(--radius-md)",
+                      borderRadius: "var(--radius-sm)",
                       border: "1px solid var(--border-subtle)",
                     }}
                   >
@@ -1212,13 +1278,13 @@ export function TodaySheets(props: TodaySheetsProps) {
                         marginBottom: "4px",
                       }}
                     >
-                      🎯 Doğurganlık ve Semptotermal Kural
+                      Doğurganlık
                     </strong>
                     <p
                       style={{
-                        fontSize: "12px",
+                        fontSize: "12.5px",
                         color: "var(--text-secondary)",
-                        lineHeight: "1.4",
+                        lineHeight: "1.45",
                         margin: 0,
                       }}
                     >
@@ -1232,11 +1298,11 @@ export function TodaySheets(props: TodaySheetsProps) {
             <button
               type="button"
               onClick={onClose}
-              style={{ ...SHEET_SAVE_BUTTON_STYLE, marginTop: "20px" }}
+              className="btn-primary"
+              style={{ marginTop: "18px" }}
             >
-              Anladım ✓
+              Anladım
             </button>
-            <div style={{ height: "40px" }} />
           </div>
         )}
       </div>

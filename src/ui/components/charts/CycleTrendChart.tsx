@@ -1,4 +1,5 @@
 import { Cycle } from "../../../core/cycles";
+import { IconTrend } from "../Icons";
 
 interface CycleTrendChartProps {
   readonly cycles: readonly Cycle[];
@@ -15,15 +16,20 @@ export function CycleTrendChart({
     return (
       <div
         style={{
-          padding: "24px 16px",
+          padding: "22px 16px",
           textAlign: "center",
           backgroundColor: "var(--bg-elevated)",
           borderRadius: "var(--radius-sm)",
           color: "var(--text-muted)",
           fontSize: "13px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
-        <p>📈 Döngü trend çizgisi için en az 2 tamamlanmış döngü gereklidir.</p>
+        <IconTrend size={22} color="var(--text-muted)" />
+        <p>Döngü trend çizgisi için en az 2 tamamlanmış döngü gereklidir.</p>
       </div>
     );
   }
@@ -275,7 +281,7 @@ export function CycleTrendChart({
               display: "block",
             }}
           >
-            Değişkenlik (Yayılım)
+            Fark
           </span>
           <strong
             style={{

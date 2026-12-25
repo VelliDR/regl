@@ -3,6 +3,7 @@ import { getCycleEntries } from "../../../core/evaluate";
 import { evaluateTemperatureShift } from "../../../core/sensiplan/temperature";
 import { compareISODate, daysBetween } from "../../../core/date";
 import { DayEntry } from "../../../core/types";
+import { IconAlert, IconCheckCircle, IconThermometer } from "../Icons";
 
 interface ThermalShiftChartProps {
   readonly cycles: readonly Cycle[];
@@ -39,17 +40,22 @@ export function ThermalShiftChart({ cycles, entries }: ThermalShiftChartProps) {
     return (
       <div
         style={{
-          padding: "24px 16px",
+          padding: "22px 16px",
           textAlign: "center",
           backgroundColor: "var(--bg-elevated)",
           borderRadius: "var(--radius-sm)",
           color: "var(--text-muted)",
           fontSize: "13px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
+        <IconThermometer size={22} color="var(--text-muted)" />
         <p>
-          🌡️ Termal değişim (ateş sıçraması) analizi için en az bir döngüde
-          onaylanmış ovülasyon ölçümü gereklidir.
+          Termal değişim analizi için en az bir döngüde doğrulanmış ovülasyon
+          ölçümü gereklidir.
         </p>
       </div>
     );
@@ -191,6 +197,9 @@ export function ThermalShiftChart({ cycles, entries }: ThermalShiftChartProps) {
         </div>
         <span
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
             fontSize: "12px",
             fontWeight: "700",
             color: isHealthyShift
@@ -198,9 +207,17 @@ export function ThermalShiftChart({ cycles, entries }: ThermalShiftChartProps) {
               : "var(--accent-primary)",
           }}
         >
-          {isHealthyShift
-            ? "Güçlü Progesteron Sıçraması ✅"
-            : "Hafif Isı Farkı ⚠️"}
+          {isHealthyShift ? (
+            <>
+              <IconCheckCircle size={15} />
+              Belirgin artış
+            </>
+          ) : (
+            <>
+              <IconAlert size={15} />
+              Hafif ısı farkı
+            </>
+          )}
         </span>
       </div>
 
@@ -212,8 +229,8 @@ export function ThermalShiftChart({ cycles, entries }: ThermalShiftChartProps) {
           lineHeight: "1.5",
         }}
       >
-        Sensiplan kurallarına göre ovülasyon sonrasında progesteron etkisiyle
-        bazal vücut ısısı en az 0.2 °C yükselir.
+        Ovülasyon sonrasında progesteron etkisiyle bazal vücut ısısı genellikle
+        en az 0.2 °C yükselir.
       </p>
     </div>
   );

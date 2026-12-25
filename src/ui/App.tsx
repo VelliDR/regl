@@ -13,6 +13,7 @@ import {
   unlockApp,
 } from "../app/state";
 import { BottomNav, ScreenTab } from "./components/BottomNav";
+import { BrandMark } from "./components/Icons";
 import { PwaPrompt } from "./components/PwaPrompt";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { ChartScreen } from "./screens/ChartScreen";
@@ -227,11 +228,11 @@ export function App() {
           minHeight: "100vh",
           backgroundColor: "var(--bg-primary)",
           color: "var(--text-secondary)",
-          gap: "12px",
+          gap: "14px",
         }}
       >
-        <span style={{ fontSize: "36px" }}>🌸</span>
-        <p style={{ fontSize: "14px", fontWeight: "500" }}>Yükleniyor...</p>
+        <BrandMark size={52} />
+        <p style={{ fontSize: "13px", fontWeight: "500" }}>Yükleniyor...</p>
       </div>
     );
   }
@@ -271,7 +272,7 @@ export function App() {
         position: "relative",
       }}
     >
-      {/* Faz 3: Android Task-Switcher Privacy Mask */}
+      {/* Task-Switcher Privacy Mask */}
       {isBackgrounded && (
         <div
           aria-hidden="true"
@@ -284,13 +285,13 @@ export function App() {
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "center",
-            gap: "12px",
+            gap: "14px",
             color: "var(--text-muted)",
           }}
         >
-          <span style={{ fontSize: "48px" }}>🌸</span>
+          <BrandMark size={56} />
           <span style={{ fontSize: "13px", fontWeight: "600" }}>
-            Gizlilik Koruması Aktif
+            Ekran Gizlendi
           </span>
         </div>
       )}

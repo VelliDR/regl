@@ -10,9 +10,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
       manifest: {
-        name: 'Regl & Semptotermal Döngü Takibi',
+        name: 'Regl — Döngü Takibi',
         short_name: 'Regl',
-        description: 'Çevrimdışı, mahrem ve bilimsel semptotermal döngü takip uygulaması',
+        description: 'Çevrimdışı kişisel döngü ve semptotermal takip uygulaması',
         theme_color: '#1a191b',
         background_color: '#121113',
         display: 'standalone',

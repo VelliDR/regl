@@ -141,8 +141,8 @@ export function evaluateInAppNotices(
     notices.push({
       id: "missing-today",
       type: "missing-today",
-      title: "Bugün Henüz Kayıt Girilmedi",
-      message: "Sabah bazal vücut ısısı ve semptomlarınızı eklemeyi unutmayın.",
+      title: "Bugün henüz kayıt yok",
+      message: "Günlük sıcaklık veya belirtilerinizi ekleyebilirsiniz.",
     });
   }
 
@@ -157,11 +157,11 @@ export function evaluateInAppNotices(
     notices.push({
       id: "period-approaching",
       type: "period-approaching",
-      title: "Yaklaşan Regl Dönemi",
+      title: "Adet dönemi yaklaşıyor",
       message:
         daysUntilPeriod === 0
-          ? "Tahmini adet kanaması başlangıcı bugün bekleniyor."
-          : `Tahmini adet kanaması yaklaşık ${daysUntilPeriod} gün içinde başlayabilir.`,
+          ? "Tahmini adet başlangıcı bugün."
+          : `Tahmini adet ${daysUntilPeriod} gün içinde başlayabilir.`,
     });
   }
 
@@ -172,7 +172,7 @@ export function evaluateInAppNotices(
       id: "cycle-delayed",
       type: "cycle-delayed",
       title: "Döngü Gecikmesi",
-      message: `Beklenen adet kanaması tarihinin üzerinden ${daysDelayed} gün geçti. Stres, seyahat, uyku düzensizlikleri veya geç yumurtlama gecikmeye neden olabilir.`,
+      message: `Tahmini adet tarihinin üzerinden ${daysDelayed} gün geçti. Stres, uyku düzeni veya geç yumurtlama gecikmeye neden olabilir.`,
     });
   }
 
@@ -183,9 +183,8 @@ export function evaluateInAppNotices(
       notices.push({
         id: "backup-due",
         type: "backup-due",
-        title: "Verilerinizi Güvene Alın",
-        message:
-          "İlk yedeğinizi almak için Ayarlar bölümünden JSON veya .reglvault yedeği indirebilirsiniz.",
+        title: "Yedek almayı unutmayın",
+        message: "Ayarlar bölümünden verilerinizi yedekleyebilirsiniz.",
       });
     } else {
       const lastBackupTime = new Date(lastBackupDate).getTime();
@@ -193,9 +192,8 @@ export function evaluateInAppNotices(
         notices.push({
           id: "backup-due",
           type: "backup-due",
-          title: "Yedekleme Hatırlatıcısı",
-          message:
-            "Yedekleme tarihiniz doğrulanamadı. Veri kaybını önlemek için lütfen yeni bir yedek alın.",
+          title: "Yedekleme hatırlatıcısı",
+          message: "Veri kaybını önlemek için Ayarlar'dan yeni bir yedek alın.",
         });
       } else {
         const daysSince = Math.floor(
@@ -205,8 +203,8 @@ export function evaluateInAppNotices(
           notices.push({
             id: "backup-due",
             type: "backup-due",
-            title: "Yedekleme Hatırlatıcısı",
-            message: `Son yedeklemenin üzerinden ${daysSince} gün geçti. Veri kaybını önlemek için lütfen yeni bir yedek alın.`,
+            title: "Yedekleme hatırlatıcısı",
+            message: `Son yedeklemenin üzerinden ${daysSince} gün geçti. Yeni bir yedek alabilirsiniz.`,
           });
         }
       }

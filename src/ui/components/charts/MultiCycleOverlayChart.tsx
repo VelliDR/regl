@@ -2,13 +2,14 @@ import { useState } from "preact/hooks";
 import { addDays } from "../../../core/date";
 import { Cycle } from "../../../core/cycles";
 import { DayEntry, ISODate } from "../../../core/types";
+import { IconTrend, IconX } from "../Icons";
 
 interface MultiCycleOverlayChartProps {
   readonly cycles: readonly Cycle[];
   readonly entries: readonly DayEntry[];
 }
 
-const CYCLE_COLORS = ["#e06d7a", "#5ea2ef", "#9b5de5", "#00bbf9"];
+const CYCLE_COLORS = ["#e06d7a", "#5ea2ef", "#8f84d8", "#4eb889"];
 
 export function MultiCycleOverlayChart({
   cycles,
@@ -34,17 +35,20 @@ export function MultiCycleOverlayChart({
     return (
       <div
         style={{
-          padding: "24px 16px",
+          padding: "22px 16px",
           textAlign: "center",
           backgroundColor: "var(--bg-elevated)",
           borderRadius: "var(--radius-sm)",
           color: "var(--text-muted)",
           fontSize: "13px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
-        <p>
-          📈 Çoklu döngü bindirme analizi için en az bir döngü kaydı gereklidir.
-        </p>
+        <IconTrend size={22} color="var(--text-muted)" />
+        <p>Karşılaştırma için en az bir döngü kaydı gereklidir.</p>
       </div>
     );
   }
@@ -336,16 +340,16 @@ export function MultiCycleOverlayChart({
           </span>
           <button
             type="button"
+            aria-label="Kapat"
             onClick={() => setSelectedPoint(null)}
+            className="icon-btn"
             style={{
-              background: "none",
-              border: "none",
+              width: "28px",
+              height: "28px",
               color: "var(--text-muted)",
-              cursor: "pointer",
-              fontSize: "13px",
             }}
           >
-            ✕
+            <IconX size={14} />
           </button>
         </div>
       )}

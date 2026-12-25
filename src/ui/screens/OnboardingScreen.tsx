@@ -17,6 +17,21 @@ import {
   validateBackupString,
 } from "../../data/backup";
 import type { ValidatedBackupPayload } from "../../data/schemas";
+import {
+  BrandMark,
+  IconAlert,
+  IconArrowLeft,
+  IconArrowRight,
+  IconCheck,
+  IconDroplet,
+  IconEyeOff,
+  IconLock,
+  IconSmartphone,
+  IconThermometer,
+  IconUpload,
+  IconWifiOff,
+} from "../components/Icons";
+import { STRINGS } from "../strings.tr";
 
 interface OnboardingScreenProps {
   readonly onFinish: () => void;
@@ -92,11 +107,11 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         try {
           parsedLast = parseISODate(lastPeriodDate);
         } catch {
-          setFormError("Geçersiz son regl tarihi.");
+          setFormError("Geçersiz son adet tarihi.");
           return;
         }
         if (compareISODate(parsedLast, today) > 0) {
-          setFormError("Son regl tarihi gelecekte olamaz.");
+          setFormError("Son adet tarihi gelecekte olamaz.");
           return;
         }
       }
@@ -105,16 +120,16 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         try {
           parsedPrev = parseISODate(prevPeriodDate);
         } catch {
-          setFormError("Geçersiz önceki regl tarihi.");
+          setFormError("Geçersiz önceki adet tarihi.");
           return;
         }
         if (compareISODate(parsedPrev, today) > 0) {
-          setFormError("Önceki regl tarihi gelecekte olamaz.");
+          setFormError("Önceki adet tarihi gelecekte olamaz.");
           return;
         }
         if (parsedLast && compareISODate(parsedPrev, parsedLast) >= 0) {
           setFormError(
-            "Önceki regl başlangıcı, en son regl tarihinden daha eski olmalıdır.",
+            "Önceki adet başlangıcı, son adet tarihinden daha eski olmalıdır.",
           );
           return;
         }
@@ -149,9 +164,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
       ...settingsSignal.value,
       onboardingCompleted: true,
     });
-    setImportStatus(
-      `Yedek başarıyla yüklendi (${summary.importedCount} gün) ✅`,
-    );
+    setImportStatus(`Yedek yüklendi (${summary.importedCount} gün).`);
     onFinish();
   };
 
@@ -164,7 +177,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
     try {
       const fileName = file.name.toLowerCase();
       if (fileName.endsWith(".pc") || fileName.endsWith(".bak")) {
-        setImportStatus("Period Calendar yedeği dönüştürülüyor... ⏳");
+        setImportStatus("Period Calendar yedeği dönüştürülüyor...");
         const bytes = new Uint8Array(await file.arrayBuffer());
         const { convertPeriodCalendarToRegl } = await import(
           "../../data/periodCalendarMigration"
@@ -176,7 +189,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         if (fileName.endsWith(".reglvault") || isEncryptedVaultString(text)) {
           setPendingVault(text);
           setVaultPass("");
-          setImportStatus("Şifreli yedek seçildi. Parolayı girin 🔒");
+          setImportStatus("Şifreli yedek seçildi. Parolayı girin.");
           return;
         }
         const payload = validateBackupString(text);
@@ -198,7 +211,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
       setVaultPass("");
       await finishImport(payload);
     } catch (err) {
-      setImportStatus(`Kasa çözme hatası: ${(err as Error).message}`);
+      setImportStatus(`Şifre çözme hatası: ${(err as Error).message}`);
     }
   };
 
@@ -209,105 +222,161 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        padding: "24px 20px",
-        maxWidth: "480px",
+        padding: "28px 20px",
+        maxWidth: "460px",
         margin: "0 auto",
       }}
     >
+      {/* Step Progress Indicator */}
+      <div
+        aria-label={`Adım ${step + 1} / 3`}
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          gap: "8px",
+          marginBottom: "28px",
+        }}
+      >
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            style={{
+              width: step === i ? "28px" : "8px",
+              height: "6px",
+              borderRadius: "var(--radius-full)",
+              backgroundColor:
+                step >= i ? "var(--accent-primary)" : "var(--border-strong)",
+              transition: "width 0.2s ease, background-color 0.2s ease",
+            }}
+          />
+        ))}
+      </div>
+
       {/* Step 0: Welcome & Privacy */}
       {step === 0 && (
         <div style={{ textAlign: "center" }}>
-          <span
-            style={{ fontSize: "48px", display: "block", marginBottom: "16px" }}
-          >
-            🌸
-          </span>
+          <div style={{ marginBottom: "18px" }}>
+            <BrandMark size={64} />
+          </div>
           <h1
             style={{
               fontSize: "24px",
               fontWeight: "800",
               color: "var(--text-primary)",
-              marginBottom: "12px",
+              letterSpacing: "-0.02em",
+              marginBottom: "8px",
             }}
           >
             Hoş Geldiniz
           </h1>
           <p
             style={{
-              fontSize: "15px",
+              fontSize: "14.5px",
               color: "var(--text-secondary)",
-              lineHeight: "1.6",
+              lineHeight: "1.55",
               marginBottom: "24px",
             }}
           >
-            Regl ve üreme sağlığınızı bilimsel yöntemlerle, tamamen{" "}
-            <strong>çevrimdışı</strong> ve <strong>mahrem</strong> olarak takip
+            Döngünüzü ve belirtilerinizi sade, çevrimdışı bir arayüzde takip
             edin.
           </p>
 
           <div
+            className="surface-card"
             style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "var(--radius-md)",
-              padding: "16px",
               textAlign: "left",
-              marginBottom: "32px",
-              fontSize: "13px",
-              color: "var(--text-secondary)",
-              lineHeight: "1.6",
+              marginBottom: "28px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
             }}
           >
-            <p>
-              🛡️ <strong>Sıfır Sunucu:</strong> Verileriniz yalnızca bu
-              telefonda saklanır.
-            </p>
-            <p style={{ marginTop: "8px" }}>
-              🚫 <strong>Sıfır İzleyici:</strong> Reklam, hesap açma veya veri
-              toplama yoktur.
-            </p>
-            <p style={{ marginTop: "8px" }}>
-              📶 <strong>%100 Çevrimdışı:</strong> İnternet olmadan tam kapasite
-              çalışır.
-            </p>
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--fertile-surface)",
+                  color: "var(--fertile-color)",
+                  width: "32px",
+                  height: "32px",
+                }}
+              >
+                <IconSmartphone size={16} />
+              </span>
+              <div>
+                <strong style={{ fontSize: "13.5px", color: "var(--text-primary)" }}>
+                  Yalnızca cihazınızda
+                </strong>
+                <p style={{ fontSize: "12.5px", color: "var(--text-secondary)", marginTop: "2px" }}>
+                  Kayıtlarınız sunucuya gönderilmez, sadece bu cihazda saklanır.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--accent-surface)",
+                  color: "var(--accent-primary)",
+                  width: "32px",
+                  height: "32px",
+                }}
+              >
+                <IconEyeOff size={16} />
+              </span>
+              <div>
+                <strong style={{ fontSize: "13.5px", color: "var(--text-primary)" }}>
+                  Hesap ve reklam yok
+                </strong>
+                <p style={{ fontSize: "12.5px", color: "var(--text-secondary)", marginTop: "2px" }}>
+                  Üyelik gerektirmez, üçüncü taraf izleyici barındırmaz.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "12px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--luteal-surface)",
+                  color: "var(--luteal-color)",
+                  width: "32px",
+                  height: "32px",
+                }}
+              >
+                <IconWifiOff size={16} />
+              </span>
+              <div>
+                <strong style={{ fontSize: "13.5px", color: "var(--text-primary)" }}>
+                  Çevrimdışı çalışır
+                </strong>
+                <p style={{ fontSize: "12.5px", color: "var(--text-secondary)", marginTop: "2px" }}>
+                  İnternet bağlantısı olmadan tüm özellikleriyle kullanılabilir.
+                </p>
+              </div>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setStep(1)}
-            style={{
-              width: "100%",
-              minHeight: "var(--touch-target-min)",
-              backgroundColor: "var(--accent-primary)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "var(--radius-full)",
-              fontSize: "16px",
-              fontWeight: "700",
-              cursor: "pointer",
-            }}
+            className="btn-primary"
           >
-            Başlayalım →
+            <span>Başlayalım</span>
+            <IconArrowRight size={17} />
           </button>
 
           <label
+            className="btn-secondary"
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: "100%",
-              marginTop: "12px",
-              minHeight: "var(--touch-target-min)",
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-strong)",
+              marginTop: "10px",
               borderRadius: "var(--radius-full)",
-              color: "var(--text-primary)",
-              fontSize: "13px",
-              fontWeight: "600",
               cursor: "pointer",
             }}
           >
-            📥 Mevcut Yedekten Geri Yükle (.json, .reglvault, .pc)
+            <IconUpload size={16} />
+            <span>Mevcut yedekten geri yükle</span>
             <input
               type="file"
               accept=".json,.reglvault,.pc,.bak"
@@ -320,47 +389,27 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
           {pendingVault && (
             <form
               onSubmit={handleDecryptOnboardingVault}
+              className="surface-card"
               style={{
                 marginTop: "12px",
                 display: "flex",
                 flexDirection: "column",
-                gap: "8px",
-                padding: "12px",
-                backgroundColor: "var(--bg-surface)",
-                border: "1px solid var(--accent-primary)",
-                borderRadius: "var(--radius-md)",
+                gap: "10px",
+                borderColor: "var(--accent-primary)",
               }}
             >
               <input
                 type="password"
-                placeholder="Yedek Kasa Parolası"
+                placeholder="Yedek parolası"
                 value={vaultPass}
                 onInput={(e) =>
                   setVaultPass((e.target as HTMLInputElement).value)
                 }
-                style={{
-                  padding: "10px",
-                  backgroundColor: "var(--bg-elevated)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  color: "var(--text-primary)",
-                  fontSize: "14px",
-                }}
+                className="field-input"
               />
-              <button
-                type="submit"
-                style={{
-                  padding: "10px",
-                  backgroundColor: "var(--accent-primary)",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: "var(--radius-sm)",
-                  fontSize: "13px",
-                  fontWeight: "700",
-                  cursor: "pointer",
-                }}
-              >
-                Çöz ve İçe Aktar 🔒
+              <button type="submit" className="btn-primary">
+                <IconLock size={15} />
+                <span>Çöz ve İçe Aktar</span>
               </button>
             </form>
           )}
@@ -369,7 +418,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
             <p
               style={{
                 marginTop: "10px",
-                fontSize: "12px",
+                fontSize: "12.5px",
                 color: "var(--accent-primary)",
                 fontWeight: "600",
               }}
@@ -380,64 +429,72 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
         </div>
       )}
 
-      {/* Step 1: Mode Choice */}
+      {/* Step 1: Mode & Goal */}
       {step === 1 && (
         <div>
           <button
             type="button"
             onClick={() => setStep(0)}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
               background: "none",
               border: "none",
               color: "var(--text-muted)",
               fontSize: "13px",
+              fontWeight: "600",
               cursor: "pointer",
-              marginBottom: "10px",
+              marginBottom: "14px",
             }}
           >
-            ← Geri
+            <IconArrowLeft size={15} />
+            <span>Geri</span>
           </button>
+
           <h2
             style={{
               fontSize: "20px",
               fontWeight: "800",
               color: "var(--text-primary)",
-              marginBottom: "8px",
+              marginBottom: "6px",
             }}
           >
-            Takip Modunuzu Seçin
+            Takip Modu
           </h2>
           <p
             style={{
-              fontSize: "14px",
+              fontSize: "13.5px",
               color: "var(--text-muted)",
-              marginBottom: "24px",
+              marginBottom: "20px",
             }}
           >
-            İhtiyacınıza göre arayüzü sadeleştirebilir veya gelişmiş klinik
-            kuralları kullanabilirsiniz.
+            Dilediğiniz zaman Ayarlar&apos;dan değiştirebilirsiniz.
           </p>
 
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "14px",
-              marginBottom: "32px",
+              gap: "10px",
+              marginBottom: "20px",
             }}
           >
             <button
               type="button"
               onClick={() => setTrackingMode("symptothermal")}
+              className="surface-card"
               style={{
                 textAlign: "left",
-                backgroundColor: "var(--bg-surface)",
-                border:
+                borderColor:
                   trackingMode === "symptothermal"
-                    ? "2px solid var(--accent-primary)"
-                    : "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-md)",
-                padding: "16px",
+                    ? "var(--accent-primary)"
+                    : "var(--border-subtle)",
+                borderWidth: trackingMode === "symptothermal" ? "1.5px" : "1px",
+                backgroundColor:
+                  trackingMode === "symptothermal"
+                    ? "var(--accent-surface)"
+                    : "var(--bg-surface)",
                 cursor: "pointer",
               }}
             >
@@ -445,41 +502,44 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
+                  gap: "10px",
                   marginBottom: "6px",
                 }}
               >
-                <span style={{ fontSize: "20px" }}>🌡️</span>
+                <IconThermometer size={19} color="var(--fertile-color)" />
                 <strong
-                  style={{ fontSize: "15px", color: "var(--text-primary)" }}
+                  style={{ fontSize: "14.5px", color: "var(--text-primary)" }}
                 >
-                  İleri Seviye Semptotermal (Önerilen)
+                  Semptotermal
                 </strong>
               </div>
               <p
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   color: "var(--text-secondary)",
-                  lineHeight: "1.5",
+                  lineHeight: "1.45",
                 }}
               >
-                Bazal Vücut Isısı (BBT) + Servikal Mukus çift kontrolü ile
-                klinik Sensiplan ovülasyon kuralları.
+                Vücut ısısı (BBT) ve servikal mukus gözlemleriyle Sensiplan
+                takibi.
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => setTrackingMode("basic")}
+              className="surface-card"
               style={{
                 textAlign: "left",
-                backgroundColor: "var(--bg-surface)",
-                border:
+                borderColor:
                   trackingMode === "basic"
-                    ? "2px solid var(--accent-primary)"
-                    : "1px solid var(--border-subtle)",
-                borderRadius: "var(--radius-md)",
-                padding: "16px",
+                    ? "var(--accent-primary)"
+                    : "var(--border-subtle)",
+                borderWidth: trackingMode === "basic" ? "1.5px" : "1px",
+                backgroundColor:
+                  trackingMode === "basic"
+                    ? "var(--accent-surface)"
+                    : "var(--bg-surface)",
                 cursor: "pointer",
               }}
             >
@@ -487,39 +547,30 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "8px",
+                  gap: "10px",
                   marginBottom: "6px",
                 }}
               >
-                <span style={{ fontSize: "20px" }}>🩸</span>
+                <IconDroplet size={19} color="var(--accent-primary)" />
                 <strong
-                  style={{ fontSize: "15px", color: "var(--text-primary)" }}
+                  style={{ fontSize: "14.5px", color: "var(--text-primary)" }}
                 >
-                  Temel Mod
+                  Temel Takip
                 </strong>
               </div>
               <p
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   color: "var(--text-secondary)",
-                  lineHeight: "1.5",
+                  lineHeight: "1.45",
                 }}
               >
-                Yalnızca adet kanaması girişleri ve istatistiksel EWMA döngü
-                tahminleri.
+                Sadece adet günleri, belirtiler ve tahmini tarihler.
               </p>
             </button>
           </div>
 
-          <div
-            style={{
-              backgroundColor: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "var(--radius-md)",
-              padding: "14px",
-              marginBottom: "24px",
-            }}
-          >
+          <div className="surface-card" style={{ marginBottom: "24px" }}>
             <p
               style={{
                 fontSize: "13px",
@@ -531,51 +582,53 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
               Takip Amacınız
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {(
-                [
-                  { id: "track_only", label: "Döngü ve Sağlık Farkındalığı" },
-                  { id: "avoid_pregnancy", label: "Gebelikten Korunma (Yüksek Hassasiyet)" },
-                  { id: "conceive", label: "Gebelik Planlama (Doğurganlık Odaklı)" },
-                ] as const
-              ).map((item) => (
-                <label
-                  key={item.id}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "10px",
-                    fontSize: "13px",
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="radio"
-                    name="onboardingGoal"
-                    checked={goal === item.id}
-                    onChange={() => setGoal(item.id)}
-                  />
-                  <span>{item.label}</span>
-                </label>
-              ))}
+              {(["track_only", "avoid_pregnancy", "conceive"] as const).map(
+                (goalId) => {
+                  const selected = goal === goalId;
+                  return (
+                    <button
+                      key={goalId}
+                      type="button"
+                      onClick={() => setGoal(goalId)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "10px 12px",
+                        borderRadius: "var(--radius-sm)",
+                        border: selected
+                          ? "1px solid var(--accent-primary)"
+                          : "1px solid var(--border-subtle)",
+                        backgroundColor: selected
+                          ? "var(--accent-surface)"
+                          : "var(--bg-elevated)",
+                        color: selected
+                          ? "var(--text-primary)"
+                          : "var(--text-secondary)",
+                        fontSize: "13px",
+                        fontWeight: selected ? "700" : "500",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <span>{STRINGS.goals[goalId]}</span>
+                      {selected && (
+                        <IconCheck size={15} color="var(--accent-primary)" />
+                      )}
+                    </button>
+                  );
+                },
+              )}
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => setStep(2)}
-            style={{
-              width: "100%",
-              minHeight: "var(--touch-target-min)",
-              backgroundColor: "var(--accent-primary)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "var(--radius-full)",
-              fontSize: "16px",
-              fontWeight: "700",
-              cursor: "pointer",
-            }}
+            className="btn-primary"
           >
-            Devam Et →
+            <span>Devam Et</span>
+            <IconArrowRight size={17} />
           </button>
         </div>
       )}
@@ -587,42 +640,49 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
             type="button"
             onClick={() => setStep(1)}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
               background: "none",
               border: "none",
               color: "var(--text-muted)",
               fontSize: "13px",
+              fontWeight: "600",
               cursor: "pointer",
-              marginBottom: "10px",
+              marginBottom: "14px",
             }}
           >
-            ← Geri
+            <IconArrowLeft size={15} />
+            <span>Geri</span>
           </button>
+
           <h2
             style={{
               fontSize: "20px",
               fontWeight: "800",
               color: "var(--text-primary)",
-              marginBottom: "8px",
+              marginBottom: "6px",
             }}
           >
-            Döngü Geçmişi (İsteğe Bağlı)
+            Son Adet Tarihleri
           </h2>
           <p
             style={{
-              fontSize: "14px",
+              fontSize: "13.5px",
               color: "var(--text-muted)",
               marginBottom: "20px",
             }}
           >
-            Tahminlerin ilk günden doğru çalışması için son adet
+            İsteğe bağlı. Tahminlerin ilk günden çalışması için son adet
             başlangıçlarınızı girebilirsiniz.
           </p>
 
           <div
+            className="surface-card"
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "16px",
+              gap: "14px",
               marginBottom: "20px",
             }}
           >
@@ -630,14 +690,14 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
               <label
                 htmlFor="onb-last-period"
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   fontWeight: "600",
                   color: "var(--text-secondary)",
                   display: "block",
                   marginBottom: "6px",
                 }}
               >
-                En Son Regl Başlangıç Tarihi:
+                Son adet başlangıç tarihi
               </label>
               <input
                 id="onb-last-period"
@@ -647,15 +707,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
                   setFormError(null);
                   setLastPeriodDate((e.target as HTMLInputElement).value);
                 }}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  backgroundColor: "var(--bg-elevated)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  color: "var(--text-primary)",
-                  fontSize: "15px",
-                }}
+                className="field-input"
               />
             </div>
 
@@ -663,14 +715,14 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
               <label
                 htmlFor="onb-prev-period"
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   fontWeight: "600",
                   color: "var(--text-secondary)",
                   display: "block",
                   marginBottom: "6px",
                 }}
               >
-                Bir Önceki Regl Başlangıcı (İsteğe Bağlı):
+                Bir önceki adet başlangıcı (isteğe bağlı)
               </label>
               <input
                 id="onb-prev-period"
@@ -680,15 +732,7 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
                   setFormError(null);
                   setPrevPeriodDate((e.target as HTMLInputElement).value);
                 }}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  backgroundColor: "var(--bg-elevated)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  color: "var(--text-primary)",
-                  fontSize: "15px",
-                }}
+                className="field-input"
               />
             </div>
 
@@ -696,14 +740,14 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
               <label
                 htmlFor="onb-cycle-len"
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   fontWeight: "600",
                   color: "var(--text-secondary)",
                   display: "block",
                   marginBottom: "6px",
                 }}
               >
-                Ortalama Döngü Süreniz (gün):
+                Ortalama döngü süresi (gün)
               </label>
               <input
                 id="onb-cycle-len"
@@ -725,13 +769,9 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
                     setCycleLenInput(String(defaultCycleLength));
                   }
                 }}
+                className="field-input"
                 style={{
-                  width: "100px",
-                  padding: "10px",
-                  backgroundColor: "var(--bg-elevated)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-sm)",
-                  color: "var(--text-primary)",
+                  width: "96px",
                   fontSize: "16px",
                   fontWeight: "700",
                   textAlign: "center",
@@ -743,32 +783,27 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
           {formError && (
             <p
               style={{
-                fontSize: "12px",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12.5px",
                 color: "var(--accent-primary)",
                 fontWeight: "600",
                 marginBottom: "14px",
               }}
             >
-              ⚠️ {formError}
+              <IconAlert size={15} />
+              <span>{formError}</span>
             </p>
           )}
 
           <button
             type="button"
             onClick={() => handleComplete(true)}
-            style={{
-              width: "100%",
-              minHeight: "var(--touch-target-min)",
-              backgroundColor: "var(--accent-primary)",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "var(--radius-full)",
-              fontSize: "16px",
-              fontWeight: "700",
-              cursor: "pointer",
-            }}
+            className="btn-primary"
           >
-            Kurulumu Tamamla ✨
+            <IconCheck size={17} />
+            <span>Kurulumu Tamamla</span>
           </button>
 
           <button
@@ -777,15 +812,16 @@ export function OnboardingScreen({ onFinish }: OnboardingScreenProps) {
             style={{
               width: "100%",
               marginTop: "10px",
-              minHeight: "var(--touch-target-min)",
+              minHeight: "44px",
               background: "none",
               color: "var(--text-muted)",
               border: "none",
-              fontSize: "14px",
+              fontSize: "13.5px",
+              fontWeight: "600",
               cursor: "pointer",
             }}
           >
-            Geçmiş Girmeden Başla →
+            Şimdi değil, boş başla
           </button>
         </div>
       )}

@@ -20,11 +20,35 @@ import {
   MucusSensation,
 } from "../../core/types";
 import { CycleRing } from "../components/CycleRing";
+import {
+  IconActivity,
+  IconAlert,
+  IconBell,
+  IconBloom,
+  IconCalendar,
+  IconCervix,
+  IconChevronLeft,
+  IconChevronRight,
+  IconClock,
+  IconDroplet,
+  IconHeart,
+  IconInfo,
+  IconLeaf,
+  IconMood,
+  IconMucus,
+  IconNote,
+  IconShield,
+  IconThermometer,
+  IconTrash,
+  IconX,
+  PhaseIcon,
+} from "../components/Icons";
 import { ActiveSheetType, TodaySheets } from "../components/TodaySheets";
 import {
   CyclePhaseKey,
   PHASE_GUIDE_DATA,
   determineCyclePhase,
+  formatFullDateTR,
 } from "../phaseSchedule";
 import { STRINGS } from "../strings.tr";
 import {
@@ -77,10 +101,14 @@ export function TodayScreen() {
   const dbError = dbErrorSignal.value;
 
   const currentEntry = entriesMap.get(selectedDate);
+  const realToday = getLocalTodayISO();
+  const isViewingRealToday = selectedDate === realToday;
 
-  // Active Bottom Sheet modal state
   const [activeSheet, setActiveSheet] = useState<ActiveSheetType>(null);
   const [inspectedPhase, setInspectedPhase] = useState<CyclePhaseKey>("luteal");
+  const [dismissedNotices, setDismissedNotices] = useState<readonly string[]>(
+    [],
+  );
 
   // Local form state
   const [bleeding, setBleeding] = useState<BleedingIntensity | undefined>(
@@ -127,7 +155,6 @@ export function TodayScreen() {
   const noteTimerRef = useRef<number | null>(null);
   const pendingNoteFlushRef = useRef<(() => void) | null>(null);
 
-  // Flush any pending debounced note when changing date or unmounting
   useEffect(() => {
     return () => {
       if (noteTimerRef.current) {
@@ -142,7 +169,6 @@ export function TodayScreen() {
     };
   }, [selectedDate]);
 
-  // Re-sync local state when date changes
   useEffect(() => {
     const entry = entriesMap.get(selectedDate);
     setBleeding(entry?.bleeding);
@@ -161,7 +187,6 @@ export function TodayScreen() {
     setCycleOverride(entry?.cycleStartOverride ?? false);
   }, [selectedDate, entriesMap, settings.reminderBbtTime]);
 
-  // Handle ESC key to close bottom sheet
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && activeSheet !== null) {
@@ -172,7 +197,6 @@ export function TodayScreen() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activeSheet]);
 
-  // Auto-save helper
   const saveCurrent = (patch: Partial<DayEntry>) => {
     const updated: DayEntry = {
       date: selectedDate,
@@ -337,9 +361,10 @@ export function TodayScreen() {
   const viewedCycle = evaluation.targetCycle ?? evaluation.activeCycle;
   const isViewingCompletedPastCycle = Boolean(viewedCycle?.endDate);
 
-  const cycleNextPeriodDate = isViewingCompletedPastCycle && viewedCycle?.endDate
-    ? addDays(viewedCycle.endDate, 1)
-    : evaluation.prediction?.nextPeriodStartDate;
+  const cycleNextPeriodDate =
+    isViewingCompletedPastCycle && viewedCycle?.endDate
+      ? addDays(viewedCycle.endDate, 1)
+      : evaluation.prediction?.nextPeriodStartDate;
 
   const viewedCycleLength =
     isViewingCompletedPastCycle && viewedCycle?.length
@@ -360,7 +385,6 @@ export function TodayScreen() {
         )
       : undefined;
 
-  // Compute Clinical & Biological Cycle Phase
   const phaseDetails = determineCyclePhase({
     selectedDate,
     activeCycleStartDate: viewedCycle?.startDate,
@@ -377,71 +401,89 @@ export function TodayScreen() {
     lutealPhaseDays: derivedLutealDays,
   });
 
-  // Pregnancy / Fertility chance pill description adapted to user goal
+  // Status badge adapted to user goal (with SVG icon)
   const isBleedingActive = Boolean(bleeding && bleeding !== "spotting");
   const isFertile =
     evaluation.sensiplan?.overallFertilityState === "fertile";
   const userGoal = settings.goal ?? "track_only";
 
-  let statusBadgeText = "🛡️ Düşük Hamilelik Olasılığı";
+  let statusBadgeText = "Düşük gebelik olasılığı";
   let statusBadgeColor = "var(--text-secondary)";
   let statusBadgeBg = "var(--bg-elevated)";
+  let statusBadgeKind: "shield" | "droplet" | "alert" | "bloom" | "leaf" | "clock" =
+    "shield";
 
   if (isBleedingActive) {
-    statusBadgeText = "🩸 Adet Dönemi";
+    statusBadgeText = "Adet dönemi";
     statusBadgeColor = "var(--accent-primary)";
     statusBadgeBg = "var(--accent-surface)";
+    statusBadgeKind = "droplet";
   } else if (isFertile) {
-    statusBadgeText =
-      userGoal === "avoid_pregnancy"
-        ? "⚠️ Korunma Gerekli • Doğurgan Pencere"
-        : userGoal === "conceive"
-          ? "🌟 Gebelik İçin En Verimli Pencere"
-          : "🌱 Doğurgan Pencere (Yüksek Olasılık)";
-    statusBadgeColor =
-      userGoal === "avoid_pregnancy"
-        ? "var(--accent-primary)"
-        : "var(--fertile-color)";
-    statusBadgeBg =
-      userGoal === "avoid_pregnancy"
-        ? "var(--accent-surface)"
-        : "var(--fertile-surface)";
+    if (userGoal === "avoid_pregnancy") {
+      statusBadgeText = "Korunma Gerekli · Doğurgan pencere";
+      statusBadgeColor = "var(--accent-primary)";
+      statusBadgeBg = "var(--accent-surface)";
+      statusBadgeKind = "alert";
+    } else if (userGoal === "conceive") {
+      statusBadgeText = "Gebelik İçin En Verimli Pencere";
+      statusBadgeColor = "var(--fertile-color)";
+      statusBadgeBg = "var(--fertile-surface)";
+      statusBadgeKind = "bloom";
+    } else {
+      statusBadgeText = "Doğurgan pencere";
+      statusBadgeColor = "var(--fertile-color)";
+      statusBadgeBg = "var(--fertile-surface)";
+      statusBadgeKind = "leaf";
+    }
   } else if (phaseDetails.key === "luteal") {
     if (evaluation.sensiplan?.doubleCheck.isPostOvulatoryInfertile) {
       statusBadgeText =
         userGoal === "avoid_pregnancy"
-          ? "🛡️ Çift-Kontrol Onaylı Kısır Dönem"
+          ? "Onaylı kısır dönem"
           : userGoal === "conceive"
-            ? "⏳ Luteal Bekleme (İmplantasyon Evresi)"
-            : "🛡️ Biyolojik Kısır (Luteal Faz)";
+            ? "Luteal dönem"
+            : "Luteal faz (ovülasyon doğrulandı)";
+      statusBadgeKind = userGoal === "conceive" ? "clock" : "shield";
     } else {
       statusBadgeText =
         userGoal === "conceive"
-          ? "⏳ Luteal Faz (Sonuç Bekleniyor)"
-          : "🛡️ Düşük Hamilelik Olasılığı (Luteal Faz)";
+          ? "Luteal faz"
+          : "Düşük olasılık · Luteal faz";
+      statusBadgeKind = userGoal === "conceive" ? "clock" : "shield";
     }
-    statusBadgeColor = "#8b5cf6";
-    statusBadgeBg = "rgba(139, 92, 246, 0.15)";
+    statusBadgeColor = "var(--luteal-color)";
+    statusBadgeBg = "var(--luteal-surface)";
   }
 
-  // Card summary value helpers
-  const bleedingLabel = bleeding
-    ? STRINGS.bleeding[bleeding]
-    : "+ Giriş Yap";
+  const renderStatusIcon = () => {
+    switch (statusBadgeKind) {
+      case "droplet":
+        return <IconDroplet size={14} color={statusBadgeColor} />;
+      case "alert":
+        return <IconAlert size={14} color={statusBadgeColor} />;
+      case "bloom":
+        return <IconBloom size={14} color={statusBadgeColor} />;
+      case "leaf":
+        return <IconLeaf size={14} color={statusBadgeColor} />;
+      case "clock":
+        return <IconClock size={14} color={statusBadgeColor} />;
+      default:
+        return <IconShield size={14} color={statusBadgeColor} />;
+    }
+  };
 
-  const bbtLabel = hasBbt
-    ? `${bbtValue.toFixed(2)} °C`
-    : "+ Ölçüm Gir";
-
+  // Card summary values
+  const bleedingLabel = bleeding ? STRINGS.bleeding[bleeding] : "Ekle";
+  const bbtLabel = hasBbt ? `${bbtValue.toFixed(2)} °C` : "Ekle";
   const mucusLabel =
     mucusSens || mucusApp
       ? `${mucusSens ? STRINGS.mucusSensation[mucusSens] : ""}${
-          mucusSens && mucusApp ? " / " : ""
+          mucusSens && mucusApp ? " · " : ""
         }${mucusApp ? STRINGS.mucusAppearance[mucusApp] : ""}`
-      : "+ Gözlemle";
+      : "Ekle";
 
   const cervixLabel = (() => {
-    if (!cervix) return "+ Gözlem Ekle";
+    if (!cervix) return "Ekle";
     const parts: string[] = [];
     if (cervix.position) {
       parts.push(
@@ -456,44 +498,63 @@ export function TodayScreen() {
     if (cervix.opening) {
       parts.push(STRINGS.cervixOpening[cervix.opening]);
     }
-    return parts.length > 0 ? parts.join(" • ") : "+ Gözlem Ekle";
+    return parts.length > 0 ? parts.join(" · ") : "Ekle";
   })();
 
   const symptomsLabel =
     symptoms.length > 0
-      ? `${symptoms.length} belirti (${symptoms
+      ? symptoms
           .slice(0, 2)
           .map((s) => STRINGS.symptoms[s as keyof typeof STRINGS.symptoms] || s)
-          .join(", ")})`
-      : "+ Belirti Ekle";
+          .join(", ") + (symptoms.length > 2 ? ` +${symptoms.length - 2}` : "")
+      : "Ekle";
 
   const moodLabel =
     mood.length > 0
       ? mood
           .slice(0, 2)
           .map((m) => STRINGS.mood[m as keyof typeof STRINGS.mood] || m)
-          .join(", ")
-      : "+ Ruh Hali Ekle";
+          .join(", ") + (mood.length > 2 ? ` +${mood.length - 2}` : "")
+      : "Ekle";
 
-  const sexAndNoteLabel = (() => {
-    const parts: string[] = [];
-    if (sex && sex !== "none") parts.push(STRINGS.sex[sex]);
-    if (note.trim().length > 0) parts.push("Not var");
-    return parts.length > 0 ? parts.join(" • ") : "+ Birliktelik / Not";
-  })();
+  const sexLabel = sex && sex !== "none" ? STRINGS.sex[sex] : "Ekle";
+  const noteLabel =
+    note.trim().length > 0 ? note.trim() : "Ekle";
 
   const isSymptothermal = settings.trackingMode === "symptothermal";
 
+  const activeNotices = (() => {
+    const realTodayEntry = entriesMap.get(realToday);
+    const hasRealTodayLog = Boolean(
+      realTodayEntry && !isDayEntryEmpty(realTodayEntry),
+    );
+    const realDaysUntilPeriod = evaluation.prediction
+      ? daysBetween(realToday, evaluation.prediction.nextPeriodStartDate)
+      : undefined;
+    return evaluateInAppNotices(
+      hasRealTodayLog,
+      realDaysUntilPeriod,
+      settings.lastBackupDate,
+      entriesMap.size,
+      {
+        reminderBbtEnabled: settings.reminderBbtEnabled,
+        reminderPeriodDaysBefore: settings.reminderPeriodDaysBefore,
+      },
+    ).filter((n) => !dismissedNotices.includes(n.id));
+  })();
+
   return (
-    <div style={{ paddingBottom: "80px", maxWidth: "500px", margin: "0 auto" }}>
+    <div style={{ paddingBottom: "86px", maxWidth: "520px", margin: "0 auto" }}>
       {/* 1. Sticky Date Navigation Bar */}
-      <div
+      <header
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "10px 16px",
-          backgroundColor: "var(--bg-surface)",
+          padding: "10px 12px",
+          backgroundColor: "var(--bg-overlay)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
           borderBottom: "1px solid var(--border-subtle)",
           position: "sticky",
           top: 0,
@@ -503,141 +564,156 @@ export function TodayScreen() {
         <button
           type="button"
           onClick={handlePrevDay}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--text-primary)",
-            fontSize: "20px",
-            cursor: "pointer",
-            padding: "6px 12px",
-            borderRadius: "var(--radius-sm)",
-          }}
+          className="icon-btn"
           aria-label="Önceki Gün"
         >
-          ‹
+          <IconChevronLeft size={20} />
         </button>
+
         <div style={{ textAlign: "center" }}>
-          <h2
+          <h1
             style={{
               fontSize: "15px",
               fontWeight: "700",
               color: "var(--text-primary)",
+              letterSpacing: "-0.01em",
             }}
           >
-            {selectedDate}
-          </h2>
-          <button
-            type="button"
-            onClick={handleTodayJump}
-            style={{
-              background: "none",
-              border: "none",
-              color: "var(--accent-primary)",
-              fontSize: "11px",
-              fontWeight: "600",
-              cursor: "pointer",
-              padding: "2px 6px",
-            }}
-          >
-            Bugüne Git
-          </button>
+            {formatFullDateTR(selectedDate)}
+          </h1>
+          {isViewingRealToday ? (
+            <span
+              style={{
+                fontSize: "11px",
+                color: "var(--text-muted)",
+                fontWeight: "600",
+              }}
+            >
+              Bugün
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleTodayJump}
+              style={{
+                background: "none",
+                border: "none",
+                color: "var(--accent-primary)",
+                fontSize: "11.5px",
+                fontWeight: "700",
+                cursor: "pointer",
+                padding: "1px 6px",
+              }}
+            >
+              Bugüne dön
+            </button>
+          )}
         </div>
+
         <button
           type="button"
           onClick={handleNextDay}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--text-primary)",
-            fontSize: "20px",
-            cursor: "pointer",
-            padding: "6px 12px",
-            borderRadius: "var(--radius-sm)",
-          }}
+          className="icon-btn"
           aria-label="Sonraki Gün"
         >
-          ›
+          <IconChevronRight size={20} />
         </button>
-      </div>
+      </header>
 
       <div style={{ padding: "14px 16px" }}>
         {/* Database Error Banner */}
         {dbError && (
           <div
+            role="alert"
             style={{
               backgroundColor: "var(--accent-surface)",
               color: "var(--accent-primary)",
-              padding: "10px 14px",
+              padding: "10px 12px",
               borderRadius: "var(--radius-sm)",
-              fontSize: "12px",
+              fontSize: "12.5px",
               marginBottom: "12px",
-              textAlign: "center",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
               fontWeight: "600",
-              border: "1px solid var(--accent-primary)",
+              border: "1px solid rgba(224, 109, 122, 0.35)",
             }}
           >
-            ⚠️ {dbError}
+            <IconAlert size={16} color="var(--accent-primary)" />
+            <span>{dbError}</span>
           </div>
         )}
 
-        {/* In-App Notices (evaluated against real today, not historical date browsing) */}
-        {(() => {
-          const realToday = getLocalTodayISO();
-          const realTodayEntry = entriesMap.get(realToday);
-          const hasRealTodayLog = Boolean(
-            realTodayEntry && !isDayEntryEmpty(realTodayEntry),
-          );
-          const realDaysUntilPeriod = evaluation.prediction
-            ? daysBetween(realToday, evaluation.prediction.nextPeriodStartDate)
-            : undefined;
-          return evaluateInAppNotices(
-            hasRealTodayLog,
-            realDaysUntilPeriod,
-            settings.lastBackupDate,
-            entriesMap.size,
-            {
-              reminderBbtEnabled: settings.reminderBbtEnabled,
-              reminderPeriodDaysBefore: settings.reminderPeriodDaysBefore,
-            },
-          );
-        })().map((notice) => (
+        {/* Calm In-App Notices */}
+        {activeNotices.slice(0, 1).map((notice) => (
           <div
             key={notice.id}
             style={{
-              backgroundColor: "var(--accent-surface)",
-              border: "1px solid var(--accent-primary)",
+              backgroundColor: "var(--bg-surface)",
+              border: "1px solid var(--border-subtle)",
               borderRadius: "var(--radius-md)",
-              padding: "10px 12px",
+              padding: "11px 12px",
               marginBottom: "12px",
               display: "flex",
-              flexDirection: "column",
-              gap: "2px",
+              alignItems: "flex-start",
+              justifyContent: "space-between",
+              gap: "10px",
+              boxShadow: "var(--shadow-card)",
             }}
           >
-            <strong
-              style={{ fontSize: "12px", color: "var(--accent-primary)" }}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--accent-surface)",
+                  color: "var(--accent-primary)",
+                  marginTop: "1px",
+                }}
+              >
+                <IconBell size={15} />
+              </span>
+              <div>
+                <strong
+                  style={{
+                    fontSize: "12.5px",
+                    color: "var(--text-primary)",
+                    display: "block",
+                  }}
+                >
+                  {notice.title}
+                </strong>
+                <p
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    lineHeight: "1.4",
+                    marginTop: "2px",
+                  }}
+                >
+                  {notice.message}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Bildirimi kapat"
+              onClick={() =>
+                setDismissedNotices((prev) => [...prev, notice.id])
+              }
+              className="icon-btn"
+              style={{ width: "28px", height: "28px", color: "var(--text-muted)" }}
             >
-              🔔 {notice.title}
-            </strong>
-            <p
-              style={{
-                fontSize: "11px",
-                color: "var(--text-secondary)",
-                lineHeight: "1.4",
-              }}
-            >
-              {notice.message}
-            </p>
+              <IconX size={14} />
+            </button>
           </div>
         ))}
 
-        {/* 2. My Calendar Style: Compact Cycle Hero */}
+        {/* 2. Cycle Hero Card */}
         <section
+          className="surface-card"
           style={{
-            backgroundColor: "var(--bg-surface)",
             borderRadius: "var(--radius-lg)",
-            border: "1px solid var(--border-subtle)",
-            padding: "16px 14px 12px",
+            padding: "18px 14px 14px",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -646,32 +722,112 @@ export function TodayScreen() {
           }}
         >
           <CycleRing
-            size={136}
+            size={142}
             cycleDay={evaluation.currentCycleDay}
             estimatedCycleLength={evaluation.prediction.estimatedCycleLength}
             daysUntilPeriod={daysUntilNextPeriod}
             isPeriodDueToday={isPeriodDueToday}
+            accentColor={phaseDetails.color}
           />
 
-          {/* Status pill badge */}
+          {/* Status badge */}
           <div
             style={{
-              marginTop: "8px",
+              marginTop: "6px",
               display: "inline-flex",
               alignItems: "center",
               gap: "6px",
               backgroundColor: statusBadgeBg,
               color: statusBadgeColor,
-              padding: "4px 12px",
+              padding: "5px 12px",
               borderRadius: "var(--radius-full)",
               fontSize: "12px",
               fontWeight: "700",
             }}
           >
-            {statusBadgeText}
+            {renderStatusIcon()}
+            <span>{statusBadgeText}</span>
           </div>
 
-          {/* 4-Phase Stepper with Dates */}
+          {/* Key Dates Strip */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: "8px",
+              width: "100%",
+              marginTop: "14px",
+              textAlign: "left",
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                padding: "9px 11px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11px",
+                  color: "var(--text-muted)",
+                  fontWeight: "600",
+                }}
+              >
+                <IconBloom size={13} color="var(--ovulation-color)" />
+                Tahmini ovülasyon
+              </span>
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: "13px",
+                  color: "var(--text-primary)",
+                  marginTop: "3px",
+                }}
+              >
+                {phaseDetails.schedule.ovulationPeakText}
+              </strong>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: "var(--bg-elevated)",
+                padding: "9px 11px",
+                borderRadius: "var(--radius-sm)",
+                border: "1px solid var(--border-subtle)",
+              }}
+            >
+              <span
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11px",
+                  color: "var(--text-muted)",
+                  fontWeight: "600",
+                }}
+              >
+                <IconDroplet size={13} color="var(--accent-primary)" />
+                Sonraki adet
+              </span>
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: "13px",
+                  color: "var(--text-primary)",
+                  marginTop: "3px",
+                }}
+              >
+                {phaseDetails.schedule.nextPeriodText}
+              </strong>
+            </div>
+          </div>
+
+          {/* 4-Phase Stepper */}
           <div className="phase-stepper">
             {(["menstrual", "follicular", "ovulation", "luteal"] as const).map(
               (pKey) => {
@@ -700,61 +856,38 @@ export function TodayScreen() {
                         ? item.color
                         : "var(--border-subtle)",
                       backgroundColor: isActive
-                        ? `${item.color}18`
-                        : "var(--bg-surface)",
+                        ? `${item.color}1c`
+                        : "var(--bg-elevated)",
                       padding: "8px 2px",
+                      minWidth: 0,
                     }}
                   >
-                    <span style={{ fontSize: "16px", lineHeight: 1 }}>
-                      {item.icon}
-                    </span>
+                    <PhaseIcon
+                      phase={pKey}
+                      size={16}
+                      color={isActive ? item.color : "var(--text-muted)"}
+                    />
                     <span
                       style={{
                         color: isActive ? item.color : "var(--text-primary)",
-                        marginTop: "3px",
-                        fontWeight: "700",
-                        fontSize: "11px",
+                        fontWeight: isActive ? "700" : "600",
+                        fontSize: "10px",
+                        letterSpacing: "-0.02em",
+                        whiteSpace: "nowrap",
                       }}
                     >
-                      {item.title.split(" ")[0]}
+                      {item.shortLabel}
                     </span>
                     <span
                       style={{
                         fontSize: "9px",
                         color: "var(--text-muted)",
-                        marginTop: "2px",
-                        fontWeight: "600",
+                        fontWeight: "500",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {phaseDates.dateRangeText}
                     </span>
-                    {pKey === "ovulation" && (
-                      <span
-                        style={{
-                          fontSize: "8.5px",
-                          color: "#ec4899",
-                          fontWeight: "700",
-                          marginTop: "1px",
-                        }}
-                      >
-                        ★ {phaseDetails.schedule.ovulationPeakText}
-                      </span>
-                    )}
-                    {isActive && (
-                      <span
-                        style={{
-                          fontSize: "8.5px",
-                          backgroundColor: item.color,
-                          color: "#ffffff",
-                          padding: "1px 4px",
-                          borderRadius: "var(--radius-full)",
-                          marginTop: "2px",
-                          fontWeight: "700",
-                        }}
-                      >
-                        Aktif
-                      </span>
-                    )}
                   </button>
                 );
               },
@@ -767,27 +900,31 @@ export function TodayScreen() {
               onClick={() => {
                 exportCalendarEventToDevice({
                   startDate: evaluation.prediction.nextPeriodStartDate,
-                  title: "Döngü Hatırlatıcısı",
-                  description: "Tahmini döngü takip hatırlatıcısı.",
+                  title: "Adet Hatırlatıcısı",
+                  description: "Tahmini adet başlangıç günü.",
                   alarmMinutesBefore: 0,
                 });
               }}
               style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
                 background: "none",
                 border: "none",
                 color: "var(--text-muted)",
-                fontSize: "11px",
-                marginTop: "10px",
+                fontSize: "11.5px",
+                fontWeight: "600",
+                marginTop: "12px",
                 cursor: "pointer",
-                textDecoration: "underline",
               }}
             >
-              📅 Takvime Hatırlatıcı Ekle
+              <IconCalendar size={13} />
+              <span>Takvime hatırlatıcı ekle</span>
             </button>
           )}
         </section>
 
-        {/* Phase Spotlight Card with Calendar Dates */}
+        {/* Compact Phase Summary Strip */}
         <div
           className="phase-spotlight-card"
           style={{
@@ -799,31 +936,45 @@ export function TodayScreen() {
             style={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: "center",
+              gap: "10px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span style={{ fontSize: "22px" }}>{phaseDetails.icon}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  color: phaseDetails.color,
+                  width: "34px",
+                  height: "34px",
+                }}
+              >
+                <PhaseIcon
+                  phase={phaseDetails.key}
+                  size={18}
+                  color={phaseDetails.color}
+                />
+              </span>
               <div style={{ textAlign: "left" }}>
-                <h3
+                <h2
                   style={{
-                    fontSize: "15px",
+                    fontSize: "14px",
                     fontWeight: "700",
-                    color: phaseDetails.color,
+                    color: "var(--text-primary)",
                     margin: 0,
                   }}
                 >
                   {phaseDetails.name}
-                </h3>
+                </h2>
                 <p
                   style={{
                     fontSize: "12px",
-                    fontWeight: "700",
-                    color: "var(--text-primary)",
+                    color: "var(--text-secondary)",
                     margin: "2px 0 0",
                   }}
                 >
-                  📅 {phaseDetails.dateRangeText} • {phaseDetails.phaseDayText}
+                  {phaseDetails.phaseDayText} · {phaseDetails.fertilityInfo}
                 </p>
               </div>
             </div>
@@ -834,115 +985,68 @@ export function TodayScreen() {
                 setActiveSheet("phase_info");
               }}
               style={{
-                background: "rgba(255, 255, 255, 0.08)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                backgroundColor: "var(--bg-surface)",
                 border: `1px solid ${phaseDetails.border}`,
                 color: phaseDetails.color,
                 borderRadius: "var(--radius-full)",
-                padding: "4px 10px",
-                fontSize: "11px",
-                fontWeight: "600",
+                padding: "5px 10px",
+                fontSize: "11.5px",
+                fontWeight: "700",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
             >
-              Rehber ℹ️
+              <IconInfo size={13} />
+              <span>Rehber</span>
             </button>
-          </div>
-
-          {/* Timeline Summary Box: Exact Ovulation & Period Dates */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: "8px",
-              backgroundColor: "var(--bg-elevated)",
-              padding: "8px 10px",
-              borderRadius: "var(--radius-sm)",
-              border: "1px solid var(--border-subtle)",
-              margin: "4px 0",
-              textAlign: "left",
-            }}
-          >
-            <div>
-              <span
-                style={{
-                  fontSize: "10px",
-                  color: "var(--text-muted)",
-                  display: "block",
-                  fontWeight: "600",
-                }}
-              >
-                🌸 Beklenen Ovülasyon:
-              </span>
-              <strong style={{ fontSize: "12px", color: "#ec4899" }}>
-                {phaseDetails.schedule.ovulationPeakText}
-                {phaseDetails.schedule.daysUntilOvulation === 0 && " (Bugün!)"}
-                {phaseDetails.schedule.daysUntilOvulation > 0 &&
-                  ` (${phaseDetails.schedule.daysUntilOvulation} gün sonra)`}
-                {phaseDetails.schedule.daysUntilOvulation < 0 &&
-                  ` (${Math.abs(phaseDetails.schedule.daysUntilOvulation)} gün önce)`}
-              </strong>
-            </div>
-            <div>
-              <span
-                style={{
-                  fontSize: "10px",
-                  color: "var(--text-muted)",
-                  display: "block",
-                  fontWeight: "600",
-                }}
-              >
-                🩸 Beklenen Sonraki Adet:
-              </span>
-              <strong style={{ fontSize: "12px", color: "var(--accent-primary)" }}>
-                {phaseDetails.schedule.nextPeriodText}
-                {daysUntilNextPeriod !== undefined && ` (${daysUntilNextPeriod} gün)`}
-              </strong>
-            </div>
-          </div>
-
-          {/* Timing Guide Sentence */}
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-secondary)",
-              fontWeight: "600",
-              margin: 0,
-              textAlign: "left",
-            }}
-          >
-            ⏳ {phaseDetails.timingSummary}
-          </p>
-
-          <p
-            style={{
-              fontSize: "12px",
-              color: "var(--text-primary)",
-              lineHeight: "1.4",
-              margin: 0,
-              textAlign: "left",
-            }}
-          >
-            🧬 {phaseDetails.hormoneInfo}
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              fontSize: "11px",
-              color: "var(--text-secondary)",
-              borderTop: "1px dashed var(--border-subtle)",
-              paddingTop: "6px",
-              textAlign: "left",
-            }}
-          >
-            <span>🎯 {phaseDetails.fertilityInfo}</span>
           </div>
         </div>
 
-        {/* 3. Short Glance Info Cards (2-Column Grid) */}
+        {/* 3. Daily Log Grid */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "10px",
+            padding: "0 2px",
+          }}
+        >
+          <h2
+            style={{
+              fontSize: "14px",
+              fontWeight: "700",
+              color: "var(--text-secondary)",
+            }}
+          >
+            Günlük Kayıt
+          </h2>
+          {currentEntry && (
+            <button
+              type="button"
+              onClick={handleClearDay}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                background: "none",
+                border: "none",
+                color: "var(--text-muted)",
+                fontSize: "12px",
+                fontWeight: "600",
+                cursor: "pointer",
+                padding: "4px 6px",
+              }}
+            >
+              <IconTrash size={13} />
+              <span>Günü temizle</span>
+            </button>
+          )}
+        </div>
+
         <div
           style={{
             display: "grid",
@@ -951,41 +1055,43 @@ export function TodayScreen() {
             marginBottom: "16px",
           }}
         >
-          {/* Card 1: Bleeding */}
+          {/* Bleeding */}
           <button
             type="button"
             className={`glance-card ${bleeding ? "has-value" : ""}`}
             onClick={() => setActiveSheet("bleeding")}
             style={{
-              textAlign: "left",
-              border: bleeding
-                ? "1px solid var(--accent-primary)"
-                : undefined,
-              backgroundColor: bleeding
-                ? "var(--accent-surface)"
-                : undefined,
+              borderColor: bleeding ? "var(--accent-primary)" : undefined,
+              backgroundColor: bleeding ? "var(--accent-surface)" : undefined,
             }}
           >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--accent-surface)",
+                  color: "var(--accent-primary)",
+                }}
+              >
+                <IconDroplet size={15} />
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                  fontWeight: "600",
+                }}
+              >
+                {STRINGS.today.bleeding}
+              </span>
+            </div>
             <span
               style={{
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                fontWeight: "600",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              🩸 {STRINGS.today.bleeding}
-            </span>
-            <span
-              style={{
-                fontSize: "13px",
+                fontSize: "13.5px",
                 fontWeight: bleeding ? "700" : "500",
                 color: bleeding
                   ? "var(--accent-primary)"
-                  : "var(--text-secondary)",
-                marginTop: "6px",
+                  : "var(--text-muted)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -995,42 +1101,42 @@ export function TodayScreen() {
             </span>
           </button>
 
-          {/* Card 2: BBT (If Symptothermal) */}
+          {/* BBT (Symptothermal) */}
           {isSymptothermal && (
             <button
               type="button"
               className={`glance-card ${hasBbt ? "has-value" : ""}`}
               onClick={() => setActiveSheet("bbt")}
               style={{
-                textAlign: "left",
-                border: hasBbt
-                  ? "1px solid var(--fertile-color)"
-                  : undefined,
-                backgroundColor: hasBbt
-                  ? "var(--fertile-surface)"
-                  : undefined,
+                borderColor: hasBbt ? "var(--fertile-color)" : undefined,
+                backgroundColor: hasBbt ? "var(--fertile-surface)" : undefined,
               }}
             >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  className="glance-icon-badge"
+                  style={{
+                    backgroundColor: "var(--fertile-surface)",
+                    color: "var(--fertile-color)",
+                  }}
+                >
+                  <IconThermometer size={15} />
+                </span>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    fontWeight: "600",
+                  }}
+                >
+                  {STRINGS.today.bbt}
+                </span>
+              </div>
               <span
                 style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  fontWeight: "600",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                🌡️ {STRINGS.today.bbt}
-              </span>
-              <span
-                style={{
-                  fontSize: "13px",
+                  fontSize: "13.5px",
                   fontWeight: hasBbt ? "700" : "500",
-                  color: hasBbt
-                    ? "var(--fertile-color)"
-                    : "var(--text-secondary)",
-                  marginTop: "6px",
+                  color: hasBbt ? "var(--fertile-color)" : "var(--text-muted)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -1041,7 +1147,7 @@ export function TodayScreen() {
             </button>
           )}
 
-          {/* Card 3: Mucus (If Symptothermal) */}
+          {/* Mucus (Symptothermal) */}
           {isSymptothermal && (
             <button
               type="button"
@@ -1050,29 +1156,32 @@ export function TodayScreen() {
               }`}
               onClick={() => setActiveSheet("mucus")}
               style={{
-                textAlign: "left",
-                border:
-                  mucusSens || mucusApp
-                    ? "1px solid var(--fertile-color)"
-                    : undefined,
+                borderColor:
+                  mucusSens || mucusApp ? "var(--fertile-color)" : undefined,
                 backgroundColor:
-                  mucusSens || mucusApp
-                    ? "var(--fertile-surface)"
-                    : undefined,
+                  mucusSens || mucusApp ? "var(--fertile-surface)" : undefined,
               }}
             >
-              <span
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  fontWeight: "600",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                💧 {STRINGS.today.mucus}
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  className="glance-icon-badge"
+                  style={{
+                    backgroundColor: "var(--fertile-surface)",
+                    color: "var(--fertile-color)",
+                  }}
+                >
+                  <IconMucus size={15} />
+                </span>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    fontWeight: "600",
+                  }}
+                >
+                  {STRINGS.today.mucus}
+                </span>
+              </div>
               <span
                 style={{
                   fontSize: "13px",
@@ -1080,8 +1189,7 @@ export function TodayScreen() {
                   color:
                     mucusSens || mucusApp
                       ? "var(--fertile-color)"
-                      : "var(--text-secondary)",
-                  marginTop: "6px",
+                      : "var(--text-muted)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -1092,32 +1200,38 @@ export function TodayScreen() {
             </button>
           )}
 
-          {/* Card 3b: Cervix (Symptothermal only) */}
+          {/* Cervix (Symptothermal) */}
           {isSymptothermal && (
             <button
               type="button"
               className={`glance-card ${cervix ? "has-value" : ""}`}
               onClick={() => setActiveSheet("cervix")}
-              style={{ textAlign: "left" }}
             >
-              <span
-                style={{
-                  fontSize: "11px",
-                  color: "var(--text-muted)",
-                  fontWeight: "600",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                🌺 {STRINGS.today.cervix}
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  className="glance-icon-badge"
+                  style={{
+                    backgroundColor: "var(--ovulation-surface)",
+                    color: "var(--ovulation-color)",
+                  }}
+                >
+                  <IconCervix size={15} />
+                </span>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "var(--text-secondary)",
+                    fontWeight: "600",
+                  }}
+                >
+                  {STRINGS.today.cervix}
+                </span>
+              </div>
               <span
                 style={{
                   fontSize: "13px",
                   fontWeight: cervix ? "700" : "500",
-                  color: cervix ? "var(--text-primary)" : "var(--text-secondary)",
-                  marginTop: "6px",
+                  color: cervix ? "var(--text-primary)" : "var(--text-muted)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -1128,25 +1242,32 @@ export function TodayScreen() {
             </button>
           )}
 
-          {/* Card 4: Symptoms */}
+          {/* Symptoms */}
           <button
             type="button"
             className={`glance-card ${symptoms.length > 0 ? "has-value" : ""}`}
             onClick={() => setActiveSheet("symptoms")}
-            style={{ textAlign: "left" }}
           >
-            <span
-              style={{
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                fontWeight: "600",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              ⚡ {STRINGS.today.symptoms}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--accent-surface)",
+                  color: "var(--accent-primary)",
+                }}
+              >
+                <IconActivity size={15} />
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                  fontWeight: "600",
+                }}
+              >
+                {STRINGS.today.symptoms}
+              </span>
+            </div>
             <span
               style={{
                 fontSize: "13px",
@@ -1154,8 +1275,7 @@ export function TodayScreen() {
                 color:
                   symptoms.length > 0
                     ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-                marginTop: "6px",
+                    : "var(--text-muted)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -1165,34 +1285,38 @@ export function TodayScreen() {
             </span>
           </button>
 
-          {/* Card 5: Mood */}
+          {/* Mood */}
           <button
             type="button"
             className={`glance-card ${mood.length > 0 ? "has-value" : ""}`}
             onClick={() => setActiveSheet("mood")}
-            style={{ textAlign: "left" }}
           >
-            <span
-              style={{
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                fontWeight: "600",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              ✨ {STRINGS.today.mood}
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--luteal-surface)",
+                  color: "var(--luteal-color)",
+                }}
+              >
+                <IconMood size={15} />
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                  fontWeight: "600",
+                }}
+              >
+                {STRINGS.today.mood}
+              </span>
+            </div>
             <span
               style={{
                 fontSize: "13px",
                 fontWeight: mood.length > 0 ? "700" : "500",
                 color:
-                  mood.length > 0
-                    ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-                marginTop: "6px",
+                  mood.length > 0 ? "var(--text-primary)" : "var(--text-muted)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
@@ -1202,74 +1326,95 @@ export function TodayScreen() {
             </span>
           </button>
 
-          {/* Card 6: Sex & Notes */}
+          {/* Sex */}
           <button
             type="button"
-            className={`glance-card ${
-              (sex && sex !== "none") || note.trim().length > 0
-                ? "has-value"
-                : ""
-            }`}
-            onClick={() => setActiveSheet(note ? "note" : "sex")}
-            style={{ textAlign: "left" }}
+            className={`glance-card ${sex && sex !== "none" ? "has-value" : ""}`}
+            onClick={() => setActiveSheet("sex")}
           >
-            <span
-              style={{
-                fontSize: "11px",
-                color: "var(--text-muted)",
-                fontWeight: "600",
-                display: "flex",
-                alignItems: "center",
-                gap: "4px",
-              }}
-            >
-              ❤️ {STRINGS.today.sex} / 📝 Not
-            </span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--accent-surface)",
+                  color: "var(--accent-primary)",
+                }}
+              >
+                <IconHeart size={15} />
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                  fontWeight: "600",
+                }}
+              >
+                {STRINGS.today.sex}
+              </span>
+            </div>
             <span
               style={{
                 fontSize: "13px",
-                fontWeight:
-                  (sex && sex !== "none") || note.trim().length > 0
-                    ? "700"
-                    : "500",
+                fontWeight: sex && sex !== "none" ? "700" : "500",
                 color:
-                  (sex && sex !== "none") || note.trim().length > 0
+                  sex && sex !== "none"
                     ? "var(--text-primary)"
-                    : "var(--text-secondary)",
-                marginTop: "6px",
+                    : "var(--text-muted)",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",
               }}
             >
-              {sexAndNoteLabel}
+              {sexLabel}
+            </span>
+          </button>
+
+          {/* Note */}
+          <button
+            type="button"
+            className={`glance-card ${note.trim().length > 0 ? "has-value" : ""}`}
+            onClick={() => setActiveSheet("note")}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span
+                className="glance-icon-badge"
+                style={{
+                  backgroundColor: "var(--bg-elevated)",
+                  color: "var(--text-secondary)",
+                }}
+              >
+                <IconNote size={15} />
+              </span>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "var(--text-secondary)",
+                  fontWeight: "600",
+                }}
+              >
+                {STRINGS.today.notes}
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: "13px",
+                fontWeight: note.trim().length > 0 ? "600" : "500",
+                color:
+                  note.trim().length > 0
+                    ? "var(--text-primary)"
+                    : "var(--text-muted)",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {noteLabel}
             </span>
           </button>
         </div>
-
-        {/* Clear Day Record Option */}
-        {currentEntry && (
-          <div style={{ textAlign: "center", marginTop: "8px" }}>
-            <button
-              type="button"
-              onClick={handleClearDay}
-              style={{
-                background: "none",
-                border: "1px dashed var(--border-subtle)",
-                borderRadius: "var(--radius-sm)",
-                padding: "6px 14px",
-                color: "var(--text-muted)",
-                fontSize: "11px",
-                cursor: "pointer",
-              }}
-            >
-              🗑️ Bu Günün Kaydını Temizle
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* 4. Bottom Sheet (Alt Çekmece) Quick-Log Editor */}
+      {/* Bottom Sheet Quick-Log Editor */}
       <TodaySheets
         activeSheet={activeSheet}
         onClose={() => setActiveSheet(null)}

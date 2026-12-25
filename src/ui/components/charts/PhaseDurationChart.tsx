@@ -3,6 +3,7 @@ import { Cycle } from "../../../core/cycles";
 import { getCycleEntries } from "../../../core/evaluate";
 import { evaluateTemperatureShift } from "../../../core/sensiplan/temperature";
 import { DayEntry } from "../../../core/types";
+import { IconLeaf } from "../Icons";
 
 interface PhaseDurationChartProps {
   readonly cycles: readonly Cycle[];
@@ -21,18 +22,20 @@ export function PhaseDurationChart({
     return (
       <div
         style={{
-          padding: "24px 16px",
+          padding: "22px 16px",
           textAlign: "center",
           backgroundColor: "var(--bg-elevated)",
           borderRadius: "var(--radius-sm)",
           color: "var(--text-muted)",
           fontSize: "13px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
-        <p>
-          🌿 Foliküler ve Luteal faz analizi için tamamlanmış döngü verisi
-          bekleniyor.
-        </p>
+        <IconLeaf size={22} color="var(--text-muted)" />
+        <p>Faz analizi için en az bir tamamlanmış döngü gereklidir.</p>
       </div>
     );
   }

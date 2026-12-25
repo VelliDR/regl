@@ -5,6 +5,12 @@ import {
   settingsSignal,
   unlockVaultWithPassphrase,
 } from "../../app/state";
+import {
+  IconEye,
+  IconEyeOff,
+  IconLock,
+  IconUnlock,
+} from "../components/Icons";
 
 interface LockScreenProps {
   readonly onUnlock: () => void;
@@ -13,12 +19,12 @@ interface LockScreenProps {
 export function LockScreen({ onUnlock }: LockScreenProps) {
   const settings = settingsSignal.value;
   const [passphrase, setPassphrase] = useState<string>("");
+  const [showPassphrase, setShowPassphrase] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState<boolean>(false);
   const [failedAttempts, setFailedAttempts] = useState<number>(0);
   const [cooldownRemaining, setCooldownRemaining] = useState<number>(0);
 
-  // Restore persisted brute-force throttle on mount so page reload doesn't bypass cooldown
   useEffect(() => {
     let active = true;
     loadLockThrottleState().then((throttle) => {
@@ -27,9 +33,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
       if (throttle.lockUntil > Date.now()) {
         const remaining = Math.ceil((throttle.lockUntil - Date.now()) / 1000);
         setCooldownRemaining(remaining);
-        setErrorMsg(
-          `Güvenlik bekleme süresi devam ediyor (${remaining} saniye).`,
-        );
+        setErrorMsg(`Lütfen ${remaining} saniye bekleyin.`);
       }
     });
     return () => {
@@ -54,9 +58,7 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
 
     try {
       if (!settings.lockEnvelopeJson) {
-        setErrorMsg(
-          "Kasa anahtar zarfı eksik veya bozuk. Güvenlik nedeniyle kilit açılamıyor.",
-        );
+        setErrorMsg("Kilit verisi eksik veya bozuk. Kilit açılamıyor.");
         return;
       }
 
@@ -71,21 +73,15 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
       let cooldownSec = 0;
       if (nextFailed >= 7) {
         cooldownSec = 60;
-        setErrorMsg(
-          "Çok fazla hatalı deneme! Güvenliğiniz için 60 saniye kilitlendi.",
-        );
+        setErrorMsg("Çok fazla hatalı deneme. 60 saniye bekleyin.");
       } else if (nextFailed >= 5) {
         cooldownSec = 30;
-        setErrorMsg(
-          "Çok sayıda hatalı deneme! Güvenliğiniz için 30 saniye kilitlendi.",
-        );
+        setErrorMsg("Çok sayıda hatalı deneme. 30 saniye bekleyin.");
       } else if (nextFailed >= 3) {
         cooldownSec = 5;
-        setErrorMsg(
-          "Hatalı deneme. Güvenlik nedeniyle 5 saniye beklemeniz gerekiyor.",
-        );
+        setErrorMsg("Hatalı deneme. 5 saniye bekleyin.");
       } else {
-        setErrorMsg("Geçersiz parola veya PIN. Lütfen tekrar deneyin.");
+        setErrorMsg("Parola veya PIN hatalı.");
       }
 
       setCooldownRemaining(cooldownSec);
@@ -111,17 +107,32 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
         color: "var(--text-primary)",
       }}
     >
-      <div style={{ maxWidth: "360px", width: "100%", textAlign: "center" }}>
-        <span
-          style={{ fontSize: "48px", display: "block", marginBottom: "16px" }}
+      <div style={{ maxWidth: "350px", width: "100%", textAlign: "center" }}>
+        <div
+          style={{
+            width: "64px",
+            height: "64px",
+            borderRadius: "20px",
+            backgroundColor: "var(--accent-surface)",
+            color: "var(--accent-primary)",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: "18px",
+          }}
         >
-          🔒
-        </span>
-        <h2
-          style={{ fontSize: "20px", fontWeight: "800", marginBottom: "8px" }}
+          <IconLock size={28} />
+        </div>
+        <h1
+          style={{
+            fontSize: "20px",
+            fontWeight: "800",
+            marginBottom: "6px",
+            letterSpacing: "-0.01em",
+          }}
         >
           Uygulama Kilitli
-        </h2>
+        </h1>
         <p
           style={{
             fontSize: "13px",
@@ -129,41 +140,57 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
             marginBottom: "24px",
           }}
         >
-          Sağlık kayıtlarınıza erişmek için parolanızı veya PIN kodunuzu girin.
+          Devam etmek için parolanızı veya PIN kodunuzu girin.
         </p>
 
         <form
           onSubmit={handleUnlock}
           style={{ display: "flex", flexDirection: "column", gap: "12px" }}
         >
-          <input
-            type="password"
-            placeholder="Parola veya PIN"
-            value={passphrase}
-            autoFocus
-            disabled={cooldownRemaining > 0}
-            onInput={(e) =>
-              setPassphrase((e.target as HTMLInputElement).value)
-            }
-            onChange={(e) =>
-              setPassphrase((e.target as HTMLInputElement).value)
-            }
-            style={{
-              padding: "12px 16px",
-              backgroundColor: "var(--bg-elevated)",
-              border: "1px solid var(--border-strong)",
-              borderRadius: "var(--radius-sm)",
-              color: "var(--text-primary)",
-              fontSize: "16px",
-              textAlign: "center",
-              opacity: cooldownRemaining > 0 ? 0.5 : 1,
-            }}
-          />
+          <div style={{ position: "relative" }}>
+            <input
+              type={showPassphrase ? "text" : "password"}
+              placeholder="Parola veya PIN"
+              value={passphrase}
+              autoFocus
+              disabled={cooldownRemaining > 0}
+              onInput={(e) =>
+                setPassphrase((e.target as HTMLInputElement).value)
+              }
+              onChange={(e) =>
+                setPassphrase((e.target as HTMLInputElement).value)
+              }
+              className="field-input"
+              style={{
+                paddingRight: "44px",
+                fontSize: "16px",
+                textAlign: "center",
+                opacity: cooldownRemaining > 0 ? 0.5 : 1,
+              }}
+            />
+            <button
+              type="button"
+              aria-label={showPassphrase ? "Parolayı gizle" : "Parolayı göster"}
+              onClick={() => setShowPassphrase((v) => !v)}
+              className="icon-btn"
+              style={{
+                position: "absolute",
+                right: "4px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: "34px",
+                height: "34px",
+                color: "var(--text-muted)",
+              }}
+            >
+              {showPassphrase ? <IconEyeOff size={17} /> : <IconEye size={17} />}
+            </button>
+          </div>
 
           {errorMsg && (
             <p
               style={{
-                fontSize: "12px",
+                fontSize: "12.5px",
                 color: "var(--accent-primary)",
                 fontWeight: "600",
               }}
@@ -175,47 +202,29 @@ export function LockScreen({ onUnlock }: LockScreenProps) {
           <button
             type="submit"
             disabled={isVerifying || cooldownRemaining > 0}
-            style={{
-              padding: "12px",
-              minHeight: "var(--touch-target-min)",
-              backgroundColor:
-                cooldownRemaining > 0
-                  ? "var(--bg-elevated)"
-                  : "var(--accent-primary)",
-              color:
-                cooldownRemaining > 0
-                  ? "var(--text-muted)"
-                  : "#ffffff",
-              border: "none",
-              borderRadius: "var(--radius-full)",
-              fontSize: "15px",
-              fontWeight: "700",
-              cursor:
-                cooldownRemaining > 0
-                  ? "not-allowed"
-                  : isVerifying
-                    ? "wait"
-                    : "pointer",
-              opacity: isVerifying ? 0.7 : 1,
-            }}
+            className="btn-primary"
           >
-            {cooldownRemaining > 0
-              ? `Lütfen bekleyin (${cooldownRemaining}s)`
-              : isVerifying
-                ? "Doğrulanıyor..."
-                : "Kilidi Aç 🔓"}
+            {cooldownRemaining > 0 ? (
+              <span>Bekleyin ({cooldownRemaining}s)</span>
+            ) : isVerifying ? (
+              <span>Doğrulanıyor...</span>
+            ) : (
+              <>
+                <IconUnlock size={16} />
+                <span>Kilidi Aç</span>
+              </>
+            )}
           </button>
         </form>
 
         <p
           style={{
-            marginTop: "24px",
-            fontSize: "11px",
+            marginTop: "22px",
+            fontSize: "11.5px",
             color: "var(--text-muted)",
           }}
         >
-          Kasa kilidi Web Crypto PBKDF2 600.000 iterasyon ile cihaz üzerinde
-          doğrulanır.
+          Parolanız yalnızca bu cihazda doğrulanır.
         </p>
       </div>
     </div>

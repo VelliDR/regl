@@ -4,6 +4,7 @@ interface CycleRingProps {
   readonly daysUntilPeriod?: number | undefined;
   readonly isPeriodDueToday?: boolean | undefined;
   readonly size?: number | undefined;
+  readonly accentColor?: string | undefined;
 }
 
 export function CycleRing({
@@ -12,24 +13,25 @@ export function CycleRing({
   daysUntilPeriod,
   isPeriodDueToday,
   size: customSize,
+  accentColor,
 }: CycleRingProps) {
-  const size = customSize ?? 144;
-  const strokeWidth = 11;
+  const size = customSize ?? 148;
+  const strokeWidth = 10;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
+  const ringColor = accentColor ?? "var(--accent-primary)";
 
-  // Calculate percentage of cycle elapsed
   const progress = cycleDay
-    ? Math.min(1, Math.max(0, cycleDay / estimatedCycleLength))
+    ? Math.min(1, Math.max(0.03, cycleDay / estimatedCycleLength))
     : 0;
   const strokeDashoffset = circumference - progress * circumference;
 
-  let subtitle = "Kayıt Başlatın";
+  let subtitle = "Kayıt ekleyin";
   if (isPeriodDueToday) {
-    subtitle = "Bugün Bekleniyor";
+    subtitle = "Bugün bekleniyor";
   } else if (daysUntilPeriod !== undefined) {
     if (daysUntilPeriod > 0) {
-      subtitle = `${daysUntilPeriod} gün sonra`;
+      subtitle = `Adete ${daysUntilPeriod} gün`;
     } else {
       subtitle = `${Math.abs(daysUntilPeriod)} gün gecikti`;
     }
@@ -42,14 +44,18 @@ export function CycleRing({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        margin: "12px auto",
+        margin: "4px auto 8px",
         position: "relative",
         width: `${size}px`,
         height: `${size}px`,
       }}
     >
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-        {/* Background track */}
+      <svg
+        width={size}
+        height={size}
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ transform: "rotate(-90deg)" }}
+      >
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -58,24 +64,22 @@ export function CycleRing({
           stroke="var(--bg-elevated)"
           strokeWidth={strokeWidth}
         />
-        {/* Active progress arc */}
         {cycleDay && (
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="var(--accent-primary)"
+            stroke={ringColor}
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            style={{ transition: "stroke-dashoffset 0.5s ease" }}
+            style={{ transition: "stroke-dashoffset 0.5s ease, stroke 0.25s ease" }}
           />
         )}
       </svg>
 
-      {/* Center text badge */}
       <div
         style={{
           position: "absolute",
@@ -84,23 +88,26 @@ export function CycleRing({
           alignItems: "center",
           justifyContent: "center",
           textAlign: "center",
+          padding: "0 12px",
         }}
       >
         <span
           style={{
-            fontSize: "28px",
+            fontSize: "27px",
             fontWeight: "800",
             color: "var(--text-primary)",
             lineHeight: 1.1,
+            letterSpacing: "-0.02em",
           }}
         >
           {cycleDay ? `${cycleDay}. Gün` : "—"}
         </span>
         <span
           style={{
-            fontSize: "13px",
+            fontSize: "12px",
+            fontWeight: "500",
             color: "var(--text-secondary)",
-            marginTop: "4px",
+            marginTop: "5px",
           }}
         >
           {subtitle}

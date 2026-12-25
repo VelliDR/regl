@@ -8,6 +8,18 @@ import { calculateMedian } from "../../core/cycles";
 import { evaluateTemperatureShift } from "../../core/sensiplan/temperature";
 import { deriveMucusCategory } from "../../core/sensiplan/mucus";
 import { getCycleEntries } from "../../core/evaluate";
+import {
+  IconActivity,
+  IconAlert,
+  IconBarChart,
+  IconCheckCircle,
+  IconClock,
+  IconDroplet,
+  IconLeaf,
+  IconPrinter,
+  IconThermometer,
+  IconTrend,
+} from "../components/Icons";
 import { BleedingFlowChart } from "../components/charts/BleedingFlowChart";
 import { CycleTrendChart } from "../components/charts/CycleTrendChart";
 import { PhaseDurationChart } from "../components/charts/PhaseDurationChart";
@@ -37,7 +49,6 @@ export function InsightsScreen() {
         )
       : "—";
 
-  // Average period bleeding duration
   const periodLengths = completedCycles
     .filter((c) => c.periodLength !== undefined)
     .map((c) => c.periodLength!);
@@ -49,7 +60,6 @@ export function InsightsScreen() {
         ).toFixed(1)
       : "—";
 
-  // Symptom counts
   const symptomCounts = new Map<string, number>();
   for (const entry of entries) {
     if (entry.symptoms) {
@@ -70,14 +80,7 @@ export function InsightsScreen() {
   const recentReportEntries = sortedEntriesDesc.slice(0, 30);
 
   return (
-    <div
-      style={{
-        padding: "16px",
-        maxWidth: "520px",
-        margin: "0 auto",
-        paddingBottom: "90px",
-      }}
-    >
+    <div className="screen-wrap">
       <div
         style={{
           display: "flex",
@@ -88,35 +91,37 @@ export function InsightsScreen() {
           flexWrap: "wrap",
         }}
       >
-        <h2
-          style={{
-            fontSize: "20px",
-            fontWeight: "800",
-            color: "var(--text-primary)",
-          }}
-        >
-          📊 İçgörüler ve İstatistikler
-        </h2>
+        <h1 className="page-title">
+          <IconBarChart size={21} color="var(--accent-primary)" />
+          <span>İstatistikler</span>
+        </h1>
         <button
           type="button"
           className="no-print"
           onClick={() => {
-            if (typeof window !== "undefined" && typeof window.print === "function") {
+            if (
+              typeof window !== "undefined" &&
+              typeof window.print === "function"
+            ) {
               window.print();
             }
           }}
           style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
             padding: "8px 12px",
             backgroundColor: "var(--bg-surface)",
             color: "var(--text-primary)",
             border: "1px solid var(--border-strong)",
             borderRadius: "var(--radius-sm)",
             fontSize: "12px",
-            fontWeight: "700",
+            fontWeight: "600",
             cursor: "pointer",
           }}
         >
-          🖨️ Hekim Raporu Yazdır / PDF
+          <IconPrinter size={15} />
+          <span>Hekim Raporu / PDF</span>
         </button>
       </div>
 
@@ -125,95 +130,75 @@ export function InsightsScreen() {
         style={{
           display: "grid",
           gridTemplateColumns: "repeat(2, 1fr)",
-          gap: "12px",
-          marginBottom: "16px",
+          gap: "10px",
+          marginBottom: "14px",
         }}
       >
-        <div
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-          }}
-        >
+        <div className="surface-card">
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
             Ortalama Döngü
           </span>
           <p
             style={{
-              fontSize: "24px",
+              fontSize: "26px",
               fontWeight: "800",
               color: "var(--accent-primary)",
               marginTop: "4px",
+              letterSpacing: "-0.02em",
             }}
           >
             {avgLength}{" "}
             <span style={{ fontSize: "13px", fontWeight: "500" }}>gün</span>
           </p>
-          <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
+          <span style={{ fontSize: "11.5px", color: "var(--text-secondary)" }}>
             Medyan: {medianLength > 0 ? `${medianLength} gün` : "—"}
           </span>
         </div>
 
-        <div
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-          }}
-        >
+        <div className="surface-card">
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
             Ortalama Kanama
           </span>
           <p
             style={{
-              fontSize: "24px",
+              fontSize: "26px",
               fontWeight: "800",
               color: "var(--text-primary)",
               marginTop: "4px",
+              letterSpacing: "-0.02em",
             }}
           >
             {avgPeriod}{" "}
             <span style={{ fontSize: "13px", fontWeight: "500" }}>gün</span>
           </p>
-          <span style={{ fontSize: "11px", color: "var(--text-secondary)" }}>
-            {completedCycles.length} tamamlanmış döngü
+          <span style={{ fontSize: "11.5px", color: "var(--text-secondary)" }}>
+            {completedCycles.length} tamamlanan döngü
           </span>
         </div>
       </div>
 
       {/* 2. Cycle Regularity Card */}
-      <section
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderRadius: "var(--radius-md)",
-          padding: "16px",
-          border: "1px solid var(--border-subtle)",
-          marginBottom: "16px",
-        }}
-      >
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: "700",
-            color: "var(--text-primary)",
-            marginBottom: "8px",
-          }}
+      <section className="surface-card" style={{ marginBottom: "14px" }}>
+        <h2
+          className="section-heading"
+          style={{ fontSize: "14px", marginBottom: "10px" }}
         >
-          Döngü Düzenliliği [P5]
-        </h3>
+          Döngü Düzenliliği
+        </h2>
         <div
           style={{
             display: "flex",
             alignItems: "center",
+            flexWrap: "wrap",
             gap: "8px",
             marginBottom: "8px",
           }}
         >
           <span
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
               padding: "4px 10px",
               borderRadius: "var(--radius-full)",
               fontSize: "12px",
@@ -228,48 +213,45 @@ export function InsightsScreen() {
                   : "var(--accent-primary)",
             }}
           >
-            {evaluation.prediction.regularity === "regular"
-              ? "Yüksek Düzenlilik ✅"
-              : evaluation.prediction.regularity === "irregular"
-                ? "Değişken Döngü ⚠️"
-                : "Veri Birikiyor ⏳"}
+            {evaluation.prediction.regularity === "regular" ? (
+              <>
+                <IconCheckCircle size={14} />
+                Düzenli
+              </>
+            ) : evaluation.prediction.regularity === "irregular" ? (
+              <>
+                <IconAlert size={14} />
+                Değişken
+              </>
+            ) : (
+              <>
+                <IconClock size={14} />
+                Veri birikiyor
+              </>
+            )}
           </span>
           <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-            (Standart Sapma: ±{evaluation.prediction.standardDeviation} gün)
+            Sapma: ±{evaluation.prediction.standardDeviation} gün
           </span>
         </div>
         <p
           style={{
-            fontSize: "12px",
+            fontSize: "12.5px",
             color: "var(--text-secondary)",
             lineHeight: "1.5",
           }}
         >
-          Standart sapma 1.5 günün altında olduğunda döngüler yüksek düzenli
-          kabul edilir ve tahmin aralığı daralır.
+          Sapma ±1.5 günden küçük olduğunda döngüler düzenli kabul edilir ve
+          tahmin aralığı daralır.
         </p>
       </section>
 
-      {/* 3. Cycle Trend Line & Variance Corridor Chart */}
-      <section
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderRadius: "var(--radius-md)",
-          padding: "16px",
-          border: "1px solid var(--border-subtle)",
-          marginBottom: "16px",
-        }}
-      >
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: "700",
-            color: "var(--text-primary)",
-            marginBottom: "4px",
-          }}
-        >
-          📈 Döngü Süreleri Trend Çizgisi
-        </h3>
+      {/* 3. Cycle Trend Chart */}
+      <section className="surface-card" style={{ marginBottom: "14px" }}>
+        <h2 className="section-heading" style={{ fontSize: "14px", marginBottom: "4px" }}>
+          <IconTrend size={16} color="var(--accent-primary)" />
+          <span>Döngü Süreleri</span>
+        </h2>
         <p
           style={{
             fontSize: "12px",
@@ -277,8 +259,7 @@ export function InsightsScreen() {
             marginBottom: "14px",
           }}
         >
-          Geçmiş döngü uzunluklarının medyan referansı ve 24–35 günlük normal
-          klinik aralık koridoru.
+          Tamamlanan döngü süreleri ve 24–35 günlük normal aralık.
         </p>
         <CycleTrendChart
           cycles={completedCycles}
@@ -287,25 +268,11 @@ export function InsightsScreen() {
       </section>
 
       {/* 4. Bleeding Flow Distribution Chart */}
-      <section
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderRadius: "var(--radius-md)",
-          padding: "16px",
-          border: "1px solid var(--border-subtle)",
-          marginBottom: "16px",
-        }}
-      >
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: "700",
-            color: "var(--text-primary)",
-            marginBottom: "4px",
-          }}
-        >
-          🩸 Kanama Akış Profili (Döngü Günleri 1–7)
-        </h3>
+      <section className="surface-card" style={{ marginBottom: "14px" }}>
+        <h2 className="section-heading" style={{ fontSize: "14px", marginBottom: "4px" }}>
+          <IconDroplet size={16} color="var(--accent-primary)" />
+          <span>Kanama Yoğunluğu (1–7. Günler)</span>
+        </h2>
         <p
           style={{
             fontSize: "12px",
@@ -313,32 +280,18 @@ export function InsightsScreen() {
             marginBottom: "14px",
           }}
         >
-          Adet kanamasının döngü başlangıcından itibaren yoğunluk dağılımı.
+          Adet başlangıcından itibaren günlere göre yoğunluk dağılımı.
         </p>
         <BleedingFlowChart cycles={allCycles} entries={entries} />
       </section>
 
-      {/* 5. Follicular vs. Luteal Phase Duration Chart (Only in symptothermal mode or when data exists) */}
+      {/* 5. Phase Duration Chart */}
       {isSympto && (
-        <section
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-            marginBottom: "16px",
-          }}
-        >
-          <h3
-            style={{
-              fontSize: "14px",
-              fontWeight: "700",
-              color: "var(--text-primary)",
-              marginBottom: "4px",
-            }}
-          >
-            🌿 Faz Dağılımı (Foliküler vs. Luteal Faz)
-          </h3>
+        <section className="surface-card" style={{ marginBottom: "14px" }}>
+          <h2 className="section-heading" style={{ fontSize: "14px", marginBottom: "4px" }}>
+            <IconLeaf size={16} color="var(--fertile-color)" />
+            <span>Foliküler ve Luteal Faz Süreleri</span>
+          </h2>
           <p
             style={{
               fontSize: "12px",
@@ -346,34 +299,20 @@ export function InsightsScreen() {
               marginBottom: "14px",
             }}
           >
-            Yumurtlama öncesi (foliküler) ve sonrası (luteal) süreler. Sağlıklı
-            bir luteal faz 10–16 gün sürer.
+            Ovülasyon öncesi ve sonrası gün sayıları. Normal luteal faz 10–16
+            gün sürer.
           </p>
           <PhaseDurationChart cycles={completedCycles} entries={entries} />
         </section>
       )}
 
-      {/* 6. Thermal Shift Chart (BBT Shift Comparison) */}
+      {/* 6. Thermal Shift Chart */}
       {isSympto && (
-        <section
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-            marginBottom: "16px",
-          }}
-        >
-          <h3
-            style={{
-              fontSize: "14px",
-              fontWeight: "700",
-              color: "var(--text-primary)",
-              marginBottom: "4px",
-            }}
-          >
-            🌡️ Termal Değişim Analizi (Ateş Sıçraması ΔT)
-          </h3>
+        <section className="surface-card" style={{ marginBottom: "14px" }}>
+          <h2 className="section-heading" style={{ fontSize: "14px", marginBottom: "4px" }}>
+            <IconThermometer size={16} color="var(--fertile-color)" />
+            <span>Sıcaklık Artışı (ΔT)</span>
+          </h2>
           <p
             style={{
               fontSize: "12px",
@@ -381,33 +320,18 @@ export function InsightsScreen() {
               marginBottom: "14px",
             }}
           >
-            Foliküler düşük düzey ile luteal yüksek düzey bazal vücut ısısı
-            ortalamalarının karşılaştırması.
+            Ovülasyon öncesi ve sonrası ortalama bazal vücut ısısı farkı.
           </p>
           <ThermalShiftChart cycles={allCycles} entries={entries} />
         </section>
       )}
 
       {/* 7. Symptom Phase Distribution Chart */}
-      <section
-        style={{
-          backgroundColor: "var(--bg-surface)",
-          borderRadius: "var(--radius-md)",
-          padding: "16px",
-          border: "1px solid var(--border-subtle)",
-          marginBottom: "16px",
-        }}
-      >
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: "700",
-            color: "var(--text-primary)",
-            marginBottom: "4px",
-          }}
-        >
-          📋 Belirtilerin Döngü Evrelerine Dağılımı
-        </h3>
+      <section className="surface-card" style={{ marginBottom: "14px" }}>
+        <h2 className="section-heading" style={{ fontSize: "14px", marginBottom: "4px" }}>
+          <IconActivity size={16} color="var(--accent-primary)" />
+          <span>Belirti Dağılımı</span>
+        </h2>
         <p
           style={{
             fontSize: "12px",
@@ -415,24 +339,15 @@ export function InsightsScreen() {
             marginBottom: "14px",
           }}
         >
-          Hangi belirtinin döngünün hangi evresinde (Adet, Foliküler, PMS)
-          yoğunlaştığının analizi.
+          Belirtilerin adet, foliküler ve luteal dönemlere göre dağılımı.
         </p>
         <SymptomPhaseChart cycles={allCycles} entries={entries} />
       </section>
 
       {/* 8. Top Symptoms Chips */}
       {topSymptoms.length > 0 && (
-        <section
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-            marginBottom: "16px",
-          }}
-        >
-          <h3
+        <section className="surface-card" style={{ marginBottom: "14px" }}>
+          <h2
             style={{
               fontSize: "14px",
               fontWeight: "700",
@@ -441,7 +356,7 @@ export function InsightsScreen() {
             }}
           >
             En Sık Kaydedilen Belirtiler
-          </h3>
+          </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {topSymptoms.map(([sym, count]) => (
               <span
@@ -455,14 +370,15 @@ export function InsightsScreen() {
                   color: "var(--text-primary)",
                 }}
               >
-                {STRINGS.symptoms[sym as keyof typeof STRINGS.symptoms] ?? sym} ({count} kez)
+                {STRINGS.symptoms[sym as keyof typeof STRINGS.symptoms] ?? sym}{" "}
+                ({count})
               </span>
             ))}
           </div>
         </section>
       )}
 
-      {/* 9. Printable Clinical Summary (Visible on Print / PDF) */}
+      {/* 9. Printable Clinical Summary */}
       <section
         className="print-only"
         data-testid="physician-print-report"
@@ -476,11 +392,11 @@ export function InsightsScreen() {
         }}
       >
         <h3 style={{ fontSize: "15px", fontWeight: "700", marginBottom: "4px" }}>
-          Hekim Muayene Özeti — Döngü ve Semptotermal Rapor
+          Hekim Muayene Özeti — Döngü Raporu
         </h3>
         <p style={{ marginBottom: "12px", color: "#374151" }}>
-          Rapor Tarihi: {getLocalTodayISO()} • Mod:{" "}
-          {isSympto ? "Semptotermal (Sensiplan)" : "Temel"} • Amaç:{" "}
+          Rapor Tarihi: {getLocalTodayISO()} · Mod:{" "}
+          {isSympto ? "Semptotermal (Sensiplan)" : "Temel"} · Amaç:{" "}
           {STRINGS.goals[settings.goal ?? "track_only"]}
         </p>
 
@@ -494,13 +410,18 @@ export function InsightsScreen() {
             }}
           >
             <thead>
-              <tr style={{ borderBottom: "1px solid #9ca3af", textAlign: "left" }}>
+              <tr
+                style={{
+                  borderBottom: "1px solid #9ca3af",
+                  textAlign: "left",
+                }}
+              >
                 <th style={{ padding: "4px" }}>Döngü</th>
                 <th style={{ padding: "4px" }}>Başlangıç</th>
                 <th style={{ padding: "4px" }}>Bitiş</th>
                 <th style={{ padding: "4px" }}>Süre</th>
                 <th style={{ padding: "4px" }}>Kanama</th>
-                <th style={{ padding: "4px" }}>BBT Sıçraması / Kaplama</th>
+                <th style={{ padding: "4px" }}>BBT Artışı / Kaplama</th>
               </tr>
             </thead>
             <tbody>
@@ -544,7 +465,12 @@ export function InsightsScreen() {
             }}
           >
             <thead>
-              <tr style={{ borderBottom: "1px solid #9ca3af", textAlign: "left" }}>
+              <tr
+                style={{
+                  borderBottom: "1px solid #9ca3af",
+                  textAlign: "left",
+                }}
+              >
                 <th style={{ padding: "4px" }}>Tarih</th>
                 <th style={{ padding: "4px" }}>Kanama</th>
                 <th style={{ padding: "4px" }}>BBT</th>

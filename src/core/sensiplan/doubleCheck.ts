@@ -49,6 +49,6 @@ export function evaluateDoubleCheck(
     temperatureConfirmed: true,
     mucusConfirmed: true,
     ruleId: "D1_CONFIRMED",
-    explanation: `Çift kontrol kuralı (D1) sağlandı: Sıcaklık doğrulaması (${tDate}) ve mukus kuruma doğrulaması (${mDate}) tamamlandı. ${laterDate} akşamından itibaren luteal kısır faz açılmıştır.`,
+    explanation: `Sıcaklık artışı (${tDate}) ve mukus kuruma (${mDate}) doğrulandı. ${laterDate} akşamından itibaren luteal kısır dönem başlamıştır.`,
   };
 }

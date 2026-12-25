@@ -1,7 +1,18 @@
 import { STRINGS } from "../strings.tr";
+import {
+  IconBarChart,
+  IconCalendar,
+  IconSettings,
+  IconToday,
+  IconTrend,
+} from "./Icons";
 
 export type ScreenTab =
-  "today" | "calendar" | "chart" | "insights" | "settings";
+  | "today"
+  | "calendar"
+  | "chart"
+  | "insights"
+  | "settings";
 
 interface BottomNavProps {
   readonly currentTab: ScreenTab;
@@ -14,63 +25,53 @@ export function BottomNav({
   onSelectTab,
   isSymptothermal,
 }: BottomNavProps) {
-  const tabs: { id: ScreenTab; label: string; icon: string }[] = [
-    { id: "today", label: STRINGS.nav.today, icon: "🌸" },
-    { id: "calendar", label: STRINGS.nav.calendar, icon: "📅" },
+  const tabs: { id: ScreenTab; label: string }[] = [
+    { id: "today", label: STRINGS.nav.today },
+    { id: "calendar", label: STRINGS.nav.calendar },
     ...(isSymptothermal
-      ? [{ id: "chart" as ScreenTab, label: STRINGS.nav.chart, icon: "📈" }]
+      ? [{ id: "chart" as ScreenTab, label: STRINGS.nav.chart }]
       : []),
-    { id: "insights", label: STRINGS.nav.insights, icon: "📊" },
-    { id: "settings", label: STRINGS.nav.settings, icon: "⚙️" },
+    { id: "insights", label: STRINGS.nav.insights },
+    { id: "settings", label: STRINGS.nav.settings },
   ];
 
+  const renderIcon = (id: ScreenTab, isActive: boolean) => {
+    const strokeWidth = isActive ? 2.1 : 1.75;
+    switch (id) {
+      case "today":
+        return <IconToday size={20} strokeWidth={strokeWidth} />;
+      case "calendar":
+        return <IconCalendar size={20} strokeWidth={strokeWidth} />;
+      case "chart":
+        return <IconTrend size={20} strokeWidth={strokeWidth} />;
+      case "insights":
+        return <IconBarChart size={20} strokeWidth={strokeWidth} />;
+      case "settings":
+        return <IconSettings size={20} strokeWidth={strokeWidth} />;
+    }
+  };
+
   return (
-    <nav
-      style={{
-        position: "fixed",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: "var(--bg-surface)",
-        borderTop: "1px solid var(--border-subtle)",
-        display: "flex",
-        justifyContent: "space-around",
-        alignItems: "center",
-        paddingBottom: "calc(var(--safe-bottom) + 4px)",
-        paddingTop: "6px",
-        zIndex: 100,
-        backdropFilter: "blur(10px)",
-      }}
-    >
-      {tabs.map((tab) => {
-        const isActive = currentTab === tab.id;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onSelectTab(tab.id)}
-            style={{
-              flex: 1,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "4px",
-              minHeight: "var(--touch-target-min)",
-              background: "none",
-              border: "none",
-              color: isActive ? "var(--accent-primary)" : "var(--text-muted)",
-              fontWeight: isActive ? "700" : "500",
-              fontSize: "11px",
-              cursor: "pointer",
-              transition: "color 0.15s ease",
-            }}
-          >
-            <span style={{ fontSize: "20px", lineHeight: 1 }}>{tab.icon}</span>
-            <span>{tab.label}</span>
-          </button>
-        );
-      })}
+    <nav className="bottom-nav" aria-label="Ana gezinme">
+      <div className="bottom-nav-inner">
+        {tabs.map((tab) => {
+          const isActive = currentTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-current={isActive ? "page" : undefined}
+              className={`bottom-nav-btn ${isActive ? "active" : ""}`}
+              onClick={() => onSelectTab(tab.id)}
+            >
+              <span className="bottom-nav-pill">
+                {renderIcon(tab.id, isActive)}
+              </span>
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }

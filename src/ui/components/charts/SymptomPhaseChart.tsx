@@ -2,6 +2,7 @@ import { daysBetween } from "../../../core/date";
 import { Cycle } from "../../../core/cycles";
 import { DayEntry } from "../../../core/types";
 import { STRINGS } from "../../strings.tr";
+import { IconActivity } from "../Icons";
 
 interface SymptomPhaseChartProps {
   readonly cycles: readonly Cycle[];
@@ -65,18 +66,20 @@ export function SymptomPhaseChart({ cycles, entries }: SymptomPhaseChartProps) {
     return (
       <div
         style={{
-          padding: "24px 16px",
+          padding: "22px 16px",
           textAlign: "center",
           backgroundColor: "var(--bg-elevated)",
           borderRadius: "var(--radius-sm)",
           color: "var(--text-muted)",
           fontSize: "13px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
-        <p>
-          📋 Döngü evrelerine göre belirti dağılımı için günlük kayıtlar
-          bekleniyor.
-        </p>
+        <IconActivity size={22} color="var(--text-muted)" />
+        <p>Belirti dağılımı için günlük kayıtlarınız bekleniyor.</p>
       </div>
     );
   }
@@ -192,7 +195,7 @@ export function SymptomPhaseChart({ cycles, entries }: SymptomPhaseChartProps) {
               borderRadius: "2px",
             }}
           />
-          🩸 Adet (% M)
+          Adet
         </span>
         <span
           style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
@@ -205,7 +208,7 @@ export function SymptomPhaseChart({ cycles, entries }: SymptomPhaseChartProps) {
               borderRadius: "2px",
             }}
           />
-          🌿 Foliküler (% F)
+          Foliküler
         </span>
         <span
           style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}
@@ -218,7 +221,7 @@ export function SymptomPhaseChart({ cycles, entries }: SymptomPhaseChartProps) {
               borderRadius: "2px",
             }}
           />
-          🌙 Luteal / PMS (% L)
+          Luteal / PMS
         </span>
       </div>
     </div>

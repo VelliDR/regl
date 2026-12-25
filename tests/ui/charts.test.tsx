@@ -131,7 +131,7 @@ describe("Grafik Bileşenleri Test Paketi (charts)", () => {
       container,
     );
 
-    expect(container.textContent).toContain("Kramplar / Kasık Ağrısı");
+    expect(container.textContent).toContain("Kramp / Kasık ağrısı");
     expect(container.textContent).toContain("Adet");
     expect(container.textContent).toContain("Luteal");
   });

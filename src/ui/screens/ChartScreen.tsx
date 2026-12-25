@@ -8,7 +8,18 @@ import { addDays, compareISODate, daysBetween } from "../../core/date";
 import { evaluateCycleState, getCycleEntries } from "../../core/evaluate";
 import { deriveMucusCategory } from "../../core/sensiplan/mucus";
 import { DayEntry, ISODate } from "../../core/types";
+import {
+  IconDroplet,
+  IconLayers,
+  IconLeaf,
+  IconMucus,
+  IconShield,
+  IconThermometer,
+  IconTrend,
+  IconX,
+} from "../components/Icons";
 import { MultiCycleOverlayChart } from "../components/charts/MultiCycleOverlayChart";
+import { formatISODateTR } from "../phaseSchedule";
 import { STRINGS } from "../strings.tr";
 
 export function ChartScreen() {
@@ -46,14 +57,24 @@ export function ChartScreen() {
 
   if (!activeCycle) {
     return (
-      <div
-        style={{
-          padding: "32px 16px",
-          textAlign: "center",
-          color: "var(--text-muted)",
-        }}
-      >
-        <p>Görselleştirilecek kayıtlı döngü bulunamadı.</p>
+      <div className="screen-wrap">
+        <div
+          className="surface-card"
+          style={{
+            padding: "36px 20px",
+            textAlign: "center",
+            color: "var(--text-muted)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "10px",
+          }}
+        >
+          <IconTrend size={28} color="var(--text-muted)" />
+          <p style={{ fontSize: "14px", color: "var(--text-secondary)" }}>
+            Henüz grafik oluşturulacak bir döngü kaydı yok.
+          </p>
+        </div>
       </div>
     );
   }
@@ -63,7 +84,6 @@ export function ChartScreen() {
   const lastCycleEntryDate =
     thisCycleEntries[thisCycleEntries.length - 1]?.date ?? cycleStartDate;
 
-  // Calculate cycle days from cycle.startDate to cycle.endDate (or latest active observation / +35)
   const defaultActiveEnd = addDays(cycleStartDate, 35);
   const cycleEndDate =
     activeCycle.endDate ??
@@ -75,7 +95,6 @@ export function ChartScreen() {
     Math.max(15, daysBetween(cycleStartDate, cycleEndDate) + 1),
   );
 
-  // Entries belonging to this cycle
   const cycleDays: {
     dayIndex: number;
     date: ISODate;
@@ -95,7 +114,6 @@ export function ChartScreen() {
     });
   }
 
-  // Evaluate at the end of a completed cycle, or at real today / last recorded day for active cycle
   const realToday = getLocalTodayISO();
   const evalAnchorDate =
     activeCycle.endDate ??
@@ -112,10 +130,9 @@ export function ChartScreen() {
   });
   const sensi = cycleEval.sensiplan;
 
-  // Chart dimensions & scaling
-  const chartWidth = Math.max(500, totalDays * 28 + 60);
+  const chartWidth = Math.max(500, totalDays * 28 + 70);
   const chartHeight = 260;
-  const paddingLeft = 45;
+  const paddingLeft = 56;
   const paddingRight = 20;
   const paddingTop = 25;
   const paddingBottom = 65;
@@ -123,7 +140,6 @@ export function ChartScreen() {
   const graphWidth = chartWidth - paddingLeft - paddingRight;
   const graphHeight = chartHeight - paddingTop - paddingBottom;
 
-  // Temperature data points
   const rawPoints: {
     temp: number;
     date: ISODate;
@@ -141,7 +157,6 @@ export function ChartScreen() {
     }
   }
 
-  // Dynamic Y-axis bounds (defaults to 36.00 - 37.40 °C, expands automatically for outliers)
   const rawTemps = rawPoints.map((p) => p.temp);
   const minTemp =
     rawTemps.length > 0
@@ -173,7 +188,6 @@ export function ChartScreen() {
     y: getYForTemp(p.temp),
   }));
 
-  // Build SVG path
   const pathD = points
     .filter((p) => !p.excluded)
     .map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`)
@@ -185,50 +199,36 @@ export function ChartScreen() {
 
   return (
     <div
-      style={{
-        padding: "16px",
-        maxWidth: "600px",
-        margin: "0 auto",
-        paddingBottom: "90px",
-      }}
+      className="screen-wrap"
+      style={{ maxWidth: "600px" }}
     >
-      {/* Header and Cycle Selector */}
+      {/* Header & Cycle Selector */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          marginBottom: "12px",
+          gap: "10px",
+          marginBottom: "14px",
+          flexWrap: "wrap",
         }}
       >
-        <h2
-          style={{
-            fontSize: "18px",
-            fontWeight: "800",
-            color: "var(--text-primary)",
-          }}
-        >
-          📈 Semptotermal Döngü Grafiği
-        </h2>
+        <h1 className="page-title">
+          <IconTrend size={21} color="var(--accent-primary)" />
+          <span>Sıcaklık ve Mukus Grafiği</span>
+        </h1>
         {viewMode === "single" && cycles.length > 1 && (
           <select
+            aria-label="Döngü seçin"
             value={selectedCycleId}
             onChange={(e) =>
               setSelectedCycleId(Number((e.target as HTMLSelectElement).value))
             }
-            style={{
-              padding: "6px 10px",
-              backgroundColor: "var(--bg-elevated)",
-              border: "1px solid var(--border-subtle)",
-              borderRadius: "var(--radius-sm)",
-              color: "var(--text-primary)",
-              fontSize: "13px",
-              fontWeight: "600",
-            }}
+            className="field-select"
           >
             {cycles.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.id}. Döngü ({c.startDate})
+                {c.id}. Döngü ({formatISODateTR(c.startDate)})
               </option>
             ))}
           </select>
@@ -236,72 +236,28 @@ export function ChartScreen() {
       </div>
 
       {/* Segmented View Mode Toggle */}
-      <div
-        style={{
-          display: "flex",
-          backgroundColor: "var(--bg-elevated)",
-          borderRadius: "var(--radius-sm)",
-          padding: "4px",
-          marginBottom: "16px",
-          gap: "4px",
-        }}
-      >
+      <div className="segmented-control" style={{ marginBottom: "16px" }}>
         <button
           type="button"
           onClick={() => setViewMode("single")}
-          style={{
-            flex: 1,
-            padding: "8px",
-            backgroundColor:
-              viewMode === "single" ? "var(--bg-surface)" : "transparent",
-            color:
-              viewMode === "single"
-                ? "var(--text-primary)"
-                : "var(--text-muted)",
-            fontWeight: viewMode === "single" ? "700" : "500",
-            border: "none",
-            borderRadius: "var(--radius-xs)",
-            fontSize: "12px",
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
+          className={`segmented-btn ${viewMode === "single" ? "active" : ""}`}
         >
-          🔍 Detaylı Sensiplan
+          <IconTrend size={15} />
+          <span>Tek Döngü</span>
         </button>
         <button
           type="button"
           onClick={() => setViewMode("overlay")}
-          style={{
-            flex: 1,
-            padding: "8px",
-            backgroundColor:
-              viewMode === "overlay" ? "var(--bg-surface)" : "transparent",
-            color:
-              viewMode === "overlay"
-                ? "var(--text-primary)"
-                : "var(--text-muted)",
-            fontWeight: viewMode === "overlay" ? "700" : "500",
-            border: "none",
-            borderRadius: "var(--radius-xs)",
-            fontSize: "12px",
-            cursor: "pointer",
-            transition: "all 0.15s ease",
-          }}
+          className={`segmented-btn ${viewMode === "overlay" ? "active" : ""}`}
         >
-          📊 Çoklu Döngü Bindirme
+          <IconLayers size={15} />
+          <span>Karşılaştırma</span>
         </button>
       </div>
 
       {viewMode === "overlay" ? (
-        <section
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            padding: "16px",
-            border: "1px solid var(--border-subtle)",
-          }}
-        >
-          <h3
+        <section className="surface-card">
+          <h2
             style={{
               fontSize: "15px",
               fontWeight: "700",
@@ -309,31 +265,32 @@ export function ChartScreen() {
               marginBottom: "4px",
             }}
           >
-            Ateş Eğrilerinin Karşılaştırılması
-          </h3>
+            Son Döngüler
+          </h2>
           <p
             style={{
-              fontSize: "12px",
+              fontSize: "12.5px",
               color: "var(--text-muted)",
               marginBottom: "14px",
             }}
           >
-            Son döngülerin bazal vücut ısısı ölçümlerini döngü günlerine göre
-            üst üste bindirerek ovülasyon düzenini inceleyin.
+            Son 4 döngünün sıcaklık eğrilerini aynı eksende karşılaştırın.
           </p>
           <MultiCycleOverlayChart cycles={cycles} entries={allEntries} />
         </section>
       ) : (
         <>
-          {/* Sensiplan Clinical Explanation Card ("Neden?" Kartı) */}
+          {/* Sensiplan Status Card */}
           {sensi && (
             <section
+              className="surface-card"
               style={{
-                backgroundColor: "var(--bg-surface)",
-                borderRadius: "var(--radius-md)",
                 padding: "14px 16px",
-                border: `1px solid ${sensi.overallFertilityState === "infertile" ? "var(--fertile-color)" : "var(--accent-primary)"}`,
-                marginBottom: "16px",
+                borderColor:
+                  sensi.overallFertilityState === "infertile"
+                    ? "rgba(78, 184, 137, 0.45)"
+                    : "rgba(224, 109, 122, 0.4)",
+                marginBottom: "14px",
               }}
             >
               <div
@@ -344,23 +301,24 @@ export function ChartScreen() {
                   marginBottom: "6px",
                 }}
               >
-                <span style={{ fontSize: "18px" }}>
-                  {sensi.overallFertilityState === "infertile" ? "🛡️" : "🌿"}
-                </span>
+                {sensi.overallFertilityState === "infertile" ? (
+                  <IconShield size={18} color="var(--fertile-color)" />
+                ) : (
+                  <IconLeaf size={18} color="var(--accent-primary)" />
+                )}
                 <strong
                   style={{ fontSize: "14px", color: "var(--text-primary)" }}
                 >
-                  Klinik Durum:{" "}
                   {sensi.doubleCheck.isPostOvulatoryInfertile
-                    ? "Luteal Kısır Dönem (Ovülasyon Doğrulandı)"
+                    ? "Luteal Kısır Dönem (Ovülasyon doğrulandı)"
                     : sensi.preOvulatory.isPreOvulatoryInfertile
-                      ? "Pre-ovülatuar Kısır Dönem"
-                      : "Doğurgan Dönem (Pencere Açık)"}
+                      ? "Ovülasyon Öncesi Kısır Dönem"
+                      : "Doğurgan Dönem"}
                 </strong>
               </div>
               <p
                 style={{
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   color: "var(--text-secondary)",
                   lineHeight: "1.5",
                 }}
@@ -370,12 +328,10 @@ export function ChartScreen() {
             </section>
           )}
 
-          {/* Responsive Horizontal Scroll Container for SVG */}
+          {/* Horizontal Scroll Container for BBT SVG */}
           <div
+            className="surface-card"
             style={{
-              backgroundColor: "var(--bg-surface)",
-              borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border-subtle)",
               padding: "12px 8px",
               overflowX: "auto",
               WebkitOverflowScrolling: "touch",
@@ -386,7 +342,6 @@ export function ChartScreen() {
               height={chartHeight}
               style={{ display: "block" }}
             >
-              {/* Y Axis Grid lines (every 0.20 °C) */}
               {tempTicks.map((t) => {
                 const y = getYForTemp(t);
                 return (
@@ -413,7 +368,6 @@ export function ChartScreen() {
                 );
               })}
 
-              {/* Sensiplan Coverline Line [T1] */}
               {coverlineY && (
                 <g>
                   <line
@@ -433,13 +387,12 @@ export function ChartScreen() {
                     fontWeight="700"
                     textAnchor="end"
                   >
-                    Kaplama Çizgisi (
+                    Kaplama çizgisi (
                     {((sensi?.temperature.coverline ?? 0) / 100).toFixed(2)} °C)
                   </text>
                 </g>
               )}
 
-              {/* Connected temperature polyline */}
               {pathD && (
                 <path
                   d={pathD}
@@ -451,7 +404,6 @@ export function ChartScreen() {
                 />
               )}
 
-              {/* Temperature Measurement Circles */}
               {points.map((p) => {
                 const isHigh =
                   sensi?.temperature.highDates.includes(p.date) ?? false;
@@ -524,7 +476,6 @@ export function ChartScreen() {
                         strokeWidth="1.5"
                       />
                     )}
-                    {/* 1HM, 2HM, 3HM Labels */}
                     {highIndex && (
                       <text
                         x={p.x}
@@ -537,7 +488,6 @@ export function ChartScreen() {
                         {highIndex}
                       </text>
                     )}
-                    {/* Parentheses for excluded measurement [T6] */}
                     {p.excluded && (
                       <text
                         x={p.x}
@@ -553,7 +503,6 @@ export function ChartScreen() {
                 );
               })}
 
-              {/* Bottom X Axis Days and Mucus Strip */}
               {cycleDays.map((cd) => {
                 const x = getXForDayIndex(cd.dayIndex);
                 const mucusCat = cd.entry?.mucus
@@ -568,7 +517,6 @@ export function ChartScreen() {
 
                 return (
                   <g key={cd.dayIndex}>
-                    {/* Cycle Day Number */}
                     <text
                       x={x}
                       y={chartHeight - 45}
@@ -580,7 +528,6 @@ export function ChartScreen() {
                       {cd.dayIndex}
                     </text>
 
-                    {/* Bleeding indicator */}
                     {isBleeding && (
                       <rect
                         x={x - 4}
@@ -592,7 +539,6 @@ export function ChartScreen() {
                       />
                     )}
 
-                    {/* Mucus category symbol [M1] */}
                     {mucusCat && (
                       <text
                         x={x}
@@ -611,7 +557,6 @@ export function ChartScreen() {
                 );
               })}
 
-              {/* Row Labels on Left */}
               <text
                 x="8"
                 y={chartHeight - 45}
@@ -653,13 +598,12 @@ export function ChartScreen() {
             return (
               <div
                 data-testid="bbt-point-inspector"
+                className="surface-card"
                 style={{
                   marginTop: "12px",
                   padding: "12px 14px",
-                  backgroundColor: "var(--bg-surface)",
-                  border: "1px solid var(--border-strong)",
-                  borderRadius: "var(--radius-md)",
-                  fontSize: "12px",
+                  borderColor: "var(--border-strong)",
+                  fontSize: "12.5px",
                   color: "var(--text-primary)",
                 }}
               >
@@ -668,58 +612,83 @@ export function ChartScreen() {
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
-                    marginBottom: "6px",
+                    marginBottom: "8px",
                   }}
                 >
                   <strong>
-                    📍 {ptEntry.date} • Döngü {pt.dayIdx}. Gün
+                    {formatISODateTR(ptEntry.date, true)} · {pt.dayIdx}. Gün
                   </strong>
                   <button
                     type="button"
                     aria-label="Detayı Kapat"
                     onClick={() => setSelectedPointDate(null)}
+                    className="icon-btn"
                     style={{
-                      background: "none",
-                      border: "none",
+                      width: "28px",
+                      height: "28px",
                       color: "var(--text-muted)",
-                      fontSize: "14px",
-                      cursor: "pointer",
-                      padding: "2px 6px",
                     }}
                   >
-                    ✕
+                    <IconX size={14} />
                   </button>
                 </div>
                 <div
                   style={{
                     display: "flex",
                     flexWrap: "wrap",
-                    gap: "10px",
+                    gap: "12px",
                     color: "var(--text-secondary)",
                   }}
                 >
-                  <span>
-                    🌡️{" "}
+                  <span
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <IconThermometer size={14} color="var(--fertile-color)" />
                     <strong style={{ color: "var(--text-primary)" }}>
                       {(ptEntry.bbt.value / 100).toFixed(2)} °C
                     </strong>
                     {ptEntry.bbt.time ? ` (${ptEntry.bbt.time})` : ""}
-                    {ptEntry.bbt.excluded ? " • (Hariç Tutuldu)" : ""}
+                    {ptEntry.bbt.excluded ? " · Hariç" : ""}
                   </span>
                   {ptEntry.bleeding && (
-                    <span>🩸 {STRINGS.bleeding[ptEntry.bleeding]}</span>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <IconDroplet size={14} color="var(--accent-primary)" />
+                      {STRINGS.bleeding[ptEntry.bleeding]}
+                    </span>
                   )}
-                  {mucusStr && <span>💧 {mucusStr}</span>}
+                  {mucusStr && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                      }}
+                    >
+                      <IconMucus size={14} color="var(--fertile-color)" />
+                      {mucusStr}
+                    </span>
+                  )}
                 </div>
                 {ptEntry.bbt.disturbances &&
                   ptEntry.bbt.disturbances.length > 0 && (
                     <p
                       style={{
                         marginTop: "6px",
+                        fontSize: "12px",
                         color: "var(--text-muted)",
                       }}
                     >
-                      Bozucu:{" "}
+                      Etken:{" "}
                       {ptEntry.bbt.disturbances
                         .map((d) => STRINGS.disturbances[d])
                         .join(", ")}
@@ -740,19 +709,19 @@ export function ChartScreen() {
             );
           })()}
 
-          {/* Sensiplan Chart Legend */}
+          {/* Chart Legend */}
           <div
             style={{
               display: "flex",
               flexWrap: "wrap",
               gap: "12px",
-              marginTop: "16px",
+              marginTop: "14px",
               fontSize: "12px",
               color: "var(--text-secondary)",
               justifyContent: "center",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <span
                 style={{
                   width: "8px",
@@ -761,9 +730,9 @@ export function ChartScreen() {
                   backgroundColor: "#5ea2ef",
                 }}
               />
-              <span>BBT Ölçümü</span>
+              <span>BBT ölçümü</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <span
                 style={{
                   width: "8px",
@@ -772,9 +741,9 @@ export function ChartScreen() {
                   backgroundColor: "var(--fertile-color)",
                 }}
               />
-              <span>1-2-3 Yüksek Ölçüm</span>
+              <span>Yüksek ölçüm (1–3)</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <span
                 style={{
                   borderTop: "2px dashed var(--accent-primary)",
@@ -782,15 +751,15 @@ export function ChartScreen() {
                   display: "inline-block",
                 }}
               />
-              <span>Kaplama Çizgisi</span>
+              <span>Kaplama çizgisi</span>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
               <span
                 style={{ fontWeight: "800", color: "var(--fertile-color)" }}
               >
                 *
               </span>
-              <span>Mukus Zirvesi</span>
+              <span>Mukus zirvesi</span>
             </div>
           </div>
         </>

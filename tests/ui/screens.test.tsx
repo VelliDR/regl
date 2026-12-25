@@ -50,7 +50,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
 
   it("InsightsScreen veri yokken bile çökmeden boş durum metriklerini çizmelidir", () => {
     render(<InsightsScreen />, container);
-    expect(container.textContent).toContain("İçgörüler ve İstatistikler");
+    expect(container.textContent).toContain("İstatistikler");
     expect(container.textContent).toContain("Ortalama Döngü");
     expect(container.textContent).toContain("Ortalama Kanama");
   });
@@ -66,8 +66,9 @@ describe("UI Bileşen ve Ekran Testleri", () => {
   it("OnboardingScreen ilk adımda hoş geldiniz metnini ve butonunu sunmalıdır", () => {
     render(<OnboardingScreen onFinish={() => {}} />, container);
     expect(container.textContent).toContain("Hoş Geldiniz");
-    expect(container.textContent).toContain("Sıfır Sunucu");
+    expect(container.textContent).toContain("Yalnızca cihazınızda");
     expect(container.textContent).toContain("Başlayalım");
+    expect(container.querySelectorAll("svg").length).toBeGreaterThanOrEqual(4);
   });
 
   it("TodayScreen kısa bilgi kartlarını çizmeli ve karta tıklandığında alt çekmece açılmalıdır", async () => {
@@ -91,8 +92,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     // Alt çekmecenin (Bottom Sheet) açıldığını doğrula
     const sheetContainer = container.querySelector(".sheet-container");
     expect(sheetContainer).not.toBeNull();
-    expect(sheetContainer?.textContent).toContain("Tamam ✓");
-    expect(sheetContainer?.textContent).toContain("Kaydet ve Kapat ✓");
+    expect(sheetContainer?.textContent).toContain("Kaydet ve Kapat");
 
     // Kaydet ve Kapat butonuna tıklandığında çekmecenin kapandığını doğrula
     const closeButtons = sheetContainer?.querySelectorAll("button");
@@ -122,7 +122,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     // Faz detay kartının varlığı
     const spotlightCard = container.querySelector(".phase-spotlight-card");
     expect(spotlightCard).not.toBeNull();
-    expect(spotlightCard?.textContent).toContain("Rehber ℹ️");
+    expect(spotlightCard?.textContent).toContain("Rehber");
 
     // Luteal faz hapına tıkla ve rehber çekmecesinin açıldığını doğrula
     const lutealPill = phasePills[3] as HTMLButtonElement;
@@ -133,8 +133,8 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     expect(sheetContainer).not.toBeNull();
     expect(sheetContainer?.textContent).toContain("Döngü Fazları Rehberi");
     expect(sheetContainer?.textContent).toContain("Luteal Faz");
-    expect(sheetContainer?.textContent).toContain("Hormonal Durum ve Biyoloji");
-    expect(sheetContainer?.textContent).toContain("Anladım ✓");
+    expect(sheetContainer?.textContent).toContain("Hormonal Durum");
+    expect(sheetContainer?.textContent).toContain("Anladım");
 
     // Anladım butonuna tıkla ve kapandığını doğrula
     const anladimButton = Array.from(
@@ -309,7 +309,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
 
     const highChip = Array.from(
       container.querySelectorAll(".sheet-container button"),
-    ).find((b) => b.textContent?.includes("Yüksek (Derinde)")) as
+    ).find((b) => b.textContent?.includes("Yüksek (derinde)")) as
       | HTMLButtonElement
       | undefined;
     expect(highChip).toBeDefined();
@@ -381,7 +381,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     expect(inspector).not.toBeNull();
     expect(inspector?.textContent).toContain("36.45 °C");
     expect(inspector?.textContent).toContain("Erken uyandım");
-    expect(inspector?.textContent).toContain("Kötü Uyku");
+    expect(inspector?.textContent).toContain("Kötü uyku");
   });
 
   it("InsightsScreen hekim raporu yazdırma düğmesini ve yazdırılabilir özet tablosunu sunmalıdır", () => {
@@ -395,7 +395,7 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     ];
     render(<InsightsScreen />, container);
 
-    expect(container.textContent).toContain("Hekim Raporu Yazdır / PDF");
+    expect(container.textContent).toContain("Hekim Raporu / PDF");
     const printReport = container.querySelector(
       '[data-testid="physician-print-report"]',
     );
@@ -473,15 +473,14 @@ describe("UI Bileşen ve Ekran Testleri", () => {
     );
 
     const guideBtn = Array.from(container.querySelectorAll("button")).find(
-      (b) =>
-        b.textContent?.includes("Çevrimdışı Sensiplan Kuralları Hızlı Kılavuzu"),
+      (b) => b.textContent?.includes("Sensiplan Kuralları Hızlı Kılavuzu"),
     );
     expect(guideBtn).toBeDefined();
     guideBtn!.click();
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(container.textContent).toContain("[T1–T6] Termal Yükseliş");
-    expect(container.textContent).toContain("[D1] Çift-Kontrol");
+    expect(container.textContent).toContain("Sıcaklık Yükselişi (3 Üzeri 6)");
+    expect(container.textContent).toContain("Çift-Kontrol Kuralı");
   });
 });
 
